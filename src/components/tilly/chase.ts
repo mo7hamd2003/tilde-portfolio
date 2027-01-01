@@ -56,7 +56,7 @@ export function createChase(svg: SVGSVGElement, { still = false }: { still?: boo
   let trail: { p: Point; t: number }[] = [], shapes: { d: string; t: number }[] = [];
   let struck: { at: Point; t: number } | null = null;
 
-  const speed = () => Math.max(1100, W * 0.5);
+  const speed = () => Math.max(850, W * 0.34); // fast, but slow enough to see her ripple
   const hide = () => {
     body.setAttribute("display", "none");
     bugEl.setAttribute("display", "none");
@@ -68,7 +68,7 @@ export function createChase(svg: SVGSVGElement, { still = false }: { still?: boo
     dir = from;
     const edge = dir > 0 ? -50 : W + 50;
     tilly.roam([edge, H / 2], dir);
-    visit = { dir, age: 0, bug: [dir > 0 ? -20 : W + 20, H / 2 + rand(-18, 18)], speed: W * 0.3, state: "hunt", caught: false, slips: Math.random() < 0.25, wait: 0, loud };
+    visit = { dir, age: 0, bug: [dir > 0 ? -20 : W + 20, H / 2 + rand(-18, 18)], speed: W * 0.19, state: "hunt", caught: false, slips: Math.random() < 0.25, wait: 0, loud };
   };
 
   const drawBug = (v: Visit) => {

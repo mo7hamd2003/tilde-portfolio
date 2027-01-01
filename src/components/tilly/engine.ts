@@ -2,7 +2,7 @@
 // jitter and always settles exactly into the pose at the end of that path.
 // Feet stay planted until the body leaves them behind, then step in diagonal pairs.
 import { SHAPES, type ShapeName } from "./shapes";
-import { tilde } from "./chase-math";
+import { crawl } from "./chase-math";
 
 export type Pose = "logo" | "look" | "hunt";
 type Point = [number, number];
@@ -123,7 +123,7 @@ export class Tilly {
   private still: boolean;
   private time = 0;
   private lean = 0;
-  private drive: { at: Point; facing: 1 | -1; speed: number; pace: number; watch: Point | null } | null = null;
+  private drive: { at: Point; facing: 1 | -1; speed: number; pace: number; watch: Point | null; phase: number } | null = null;
   private lick: { t: number; to: Point } | null = null;
   private happy = 0;
   private blinkIn = 2.2;
@@ -187,7 +187,7 @@ export class Tilly {
     const count = Math.ceil(BODY / 3) + 4;
     const back = Array.from({ length: count }, (_, i): Point => [at_[0] - facing * (count - 1 - i) * 3, at_[1]]);
     this.path = new Path(back); this.head = this.path.length;
-    this.drive = { at: at_, facing, speed: 0, pace: 0, watch: null };
+    this.drive = { at: at_, facing, speed: 0, pace: 0, watch: null, phase: 0 };
     this.travel = null; this.shape = null; this.from = null; this.morphT = 1; this.happy = 0; this.lick = null;
     this.legs.forEach((l) => { l.foot = null; l.step = null; });
     this.update(0);
@@ -223,6 +223,10 @@ export class Tilly {
       this.head = this.path.length;
     }
     this.speed = d.speed;
+    // stride while running; when she stops, finish it so she rests as a tilde
+    const stride = Math.PI * 2;
+    if (d.pace) d.phase += dt * stride * 4;
+    else d.phase += (Math.ceil(d.phase / stride - 0.02) * stride - d.phase) * Math.min(1, dt * 9);
   }
 
   build() {
@@ -388,8 +392,7 @@ export class Tilly {
       const p = this.path.at(d);
       const t = norm(sub(this.path.at(d + 4), this.path.at(d - 4)));
       const n: Point = [-t[1], t[0]];
-      let off = Math.sin(d * 0.042) * (this.drive ? 5 : 13) * speed * smooth(clamp(u * 1.7 + 0.1));
-      if (this.drive) off -= this.drive.facing * 49 * tilde(u);
+      let off = this.drive ? -this.drive.facing * 49 * crawl(u, this.drive.phase) : Math.sin(d * 0.042) * 13 * speed * smooth(clamp(u * 1.7 + 0.1));
       if (!this.still) off += Math.sin(this.time * 2.1 - u * 3.6) * 7 * smooth(clamp((u - 0.56) / 0.44)) * idle;
       off += this.lean * 10 * smooth(clamp((0.24 - u) / 0.24)) * idle;
       pts.push(add(p, n, off));

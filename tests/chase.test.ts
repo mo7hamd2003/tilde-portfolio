@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bolt, tilde, nextRunIn } from "../src/components/tilly/chase-math.ts";
+import { bolt, tilde, crawl, nextRunIn } from "../src/components/tilly/chase-math.ts";
 import { canPlay } from "../src/components/tilly/sound.ts";
 
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
@@ -40,4 +40,23 @@ test("her crawling body is a tilde: snout and tail tip on the line, one hump eac
 test("she comes by now and then: every 15 to 25 seconds", () => {
   assert.equal(nextRunIn(() => 0), 15);
   assert.equal(nextRunIn(() => 1), 25);
+});
+
+const along = [0.15, 0.3, 0.5, 0.75, 0.9];
+
+test("at rest, and after each full stride, she is exactly the tilde", () => {
+  for (const u of along) { close(crawl(u, 0), tilde(u)); close(crawl(u, 2 * Math.PI), tilde(u)); }
+});
+
+test("over a stride every part of her body and tail moves, her snout stays on line", () => {
+  const phases = Array.from({ length: 16 }, (_, i) => (i / 16) * 2 * Math.PI);
+  for (const u of along.slice(1)) {
+    const most = Math.max(...phases.map((p) => Math.abs(crawl(u, p) - tilde(u))));
+    assert.ok(most > 0.8, `${u} barely moves (${most})`);
+  }
+  for (const phase of phases) close(crawl(0, phase), 0);
+});
+
+test("the ripple travels from head to tail", () => {
+  close(crawl(0.6, 1), crawl(0.6 - 1 / (2 * Math.PI), 0));
 });

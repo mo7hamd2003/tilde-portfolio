@@ -10,6 +10,13 @@ export const nextRunIn = (random: () => number = Math.random) => 15 + 10 * rando
 // (-1 to 1): the same tilde she rests in.
 export const tilde = (u: number) => Math.sin(TAU * (1 - u));
 
+// The tilde in motion: a ripple running head to tail, `phase` radians into a stride.
+// The front third moves progressively less, so her snout leads steadily.
+export function crawl(u: number, phase: number): number {
+  const v = Math.max(0, Math.min(1, u * 3)), give = v * v * (3 - 2 * v);
+  return tilde(u) + give * (Math.sin(TAU * (1 - u) + phase) - tilde(u));
+}
+
 // A lightning bolt along a path: a kink about every `spacing` units, alternating sides,
 // each up to `width` off the path. Both ends stay put.
 export function bolt(path: Point[], spacing: number, width: number, random: () => number = Math.random): Point[] {
