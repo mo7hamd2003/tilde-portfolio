@@ -1,8 +1,11 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { matcher, services, projects } from "@/content/site";
 import { Reveal } from "./Reveal";
 import { matchResult } from "@/lib/content";
+import { sendPrefill } from "@/lib/prefill";
+import { projectPath } from "@/lib/routes";
 
 export function Matcher() {
   const [answers, setAnswers] = useState<number[]>([]);
@@ -20,7 +23,7 @@ export function Matcher() {
   const send = () => {
     if (!result) return;
     const { message, timeline } = result;
-    window.dispatchEvent(new CustomEvent("tt:prefill", { detail: { type: matcher.serviceToType[best.id], message, timeline } }));
+    sendPrefill({ type: matcher.serviceToType[best.id], message, timeline });
     document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
   };
 
@@ -77,7 +80,7 @@ export function Matcher() {
                 </ul>
                 {related && (
                   <p className="mt-6 text-white/60">
-                    Similar work: <a className="text-white underline underline-offset-4 hover:text-lime" href={`#work-${related.id}`}>{related.name}</a>
+                    Similar work: <Link className="text-white underline underline-offset-4 hover:text-lime" href={projectPath(related.id)}>{related.name}</Link>
                   </p>
                 )}
                 <div className="mt-8 flex flex-wrap gap-3">

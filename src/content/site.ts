@@ -71,8 +71,8 @@ export const hero = {
   rotating: ["websites", "web apps", "custom software", "admin panels", "digital products"],
   lead:
     "We're TechTilde, a small team of developers building thoughtful websites, powerful applications and digital solutions that help businesses move forward.",
-  primary: { label: "Start a project", href: "#matcher" },
-  secondary: { label: "See our work", href: "#work" },
+  primary: { label: "Start a project", href: "/contact#matcher" },
+  secondary: { label: "See our work", href: "/work" },
   points: [
     "Work directly with the developers",
     "Websites you can update yourself",

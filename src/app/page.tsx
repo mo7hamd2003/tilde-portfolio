@@ -1,37 +1,35 @@
+import Link from "next/link";
 import { Intro } from "@/components/intro/Intro";
-import { Nav } from "@/components/Nav";
 import { Hero } from "@/components/Hero";
 import { Problems } from "@/components/Problems";
-import { Services } from "@/components/Services";
-import { Work } from "@/components/Work";
-import { Process } from "@/components/Process";
-import { Matcher } from "@/components/Matcher";
-import { About } from "@/components/About";
-import { Proof } from "@/components/Proof";
-import { Engagement } from "@/components/Engagement";
-import { Faq } from "@/components/Faq";
-import { Contact } from "@/components/Contact";
-import { Footer } from "@/components/Footer";
+import { ProjectCards } from "@/components/ProjectCards";
+import { ServiceList } from "@/components/ServiceList";
+import { SectionHead } from "@/components/SectionHead";
+import { TalkStrip } from "@/components/TalkStrip";
 
 export default function Home() {
   return (
     <>
+      {/* outside <main>: the intro switches the rest of the page off while it plays */}
       <Intro />
-      <Nav />
       <main id="main">
         <Hero />
+        <section className="py-14 sm:py-24">
+          <div className="mx-auto max-w-7xl px-5 sm:px-8">
+            <SectionHead kicker="work" title="Work that speaks for itself." lead="Recent projects, built end to end." />
+            <ProjectCards />
+          </div>
+        </section>
+        <section className="border-t border-white/10 py-14 sm:py-24">
+          <div className="mx-auto max-w-7xl px-5 sm:px-8">
+            <SectionHead kicker="services" title="What we can do for you." />
+            <ServiceList />
+            <Link href="/services" className="mt-8 inline-block rounded-full border border-white/20 px-6 py-3 font-semibold transition hover:border-lime hover:text-lime">All services →</Link>
+          </div>
+        </section>
         <Problems />
-        <Services />
-        <Work />
-        <Process />
-        <Matcher />
-        <About />
-        <Proof />
-        <Engagement />
-        <Faq />
-        <Contact />
+        <TalkStrip />
       </main>
-      <Footer />
     </>
   );
 }

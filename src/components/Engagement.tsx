@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { engagement } from "@/content/site";
 import { SectionHead } from "./SectionHead";
 import { Reveal } from "./Reveal";
@@ -18,9 +19,9 @@ export function Engagement() {
                 <p className={`mt-6 border-t pt-5 text-sm ${i === 0 ? "border-white/15 text-white/60" : "border-ink/10 text-ink/60"}`}>
                   Best for: <span className={i === 0 ? "text-white" : "text-ink"}>{e.fit}</span>
                 </p>
-                <a href="#contact" className={`mt-8 rounded-full px-6 py-3 text-center font-semibold transition ${i === 0 ? "bg-lime text-ink hover:bg-lime-2" : "border border-ink/20 hover:border-ink"}`}>
+                <Link href="/contact" className={`mt-8 rounded-full px-6 py-3 text-center font-semibold transition ${i === 0 ? "bg-lime text-ink hover:bg-lime-2" : "border border-ink/20 hover:border-ink"}`}>
                   Talk to us
-                </a>
+                </Link>
               </div>
             </Reveal>
           ))}

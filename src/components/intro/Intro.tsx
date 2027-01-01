@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { onboarding as ob } from "@/content/site";
 import { Tilly, type Pose } from "@/components/tilly/engine";
 import type { ShapeName } from "@/components/tilly/shapes";
+import { play } from "@/components/tilly/sound";
+import { sendPrefill } from "@/lib/prefill";
 
 // Three screens with Tilly before the main page. Plays once per browser session
 // (layout.tsx decides before first paint) and can be replayed from the footer.
@@ -37,12 +39,12 @@ export function Intro() {
   }, []);
   const become = useCallback((shape: ShapeName | null) => {
     tilly.current?.morph(shape);
+    if (shape) play("blip");
     setCaption(shape ? formFor(shape).caption : "");
   }, []);
 
   useEffect(() => {
     const html = document.documentElement;
-    html.dataset.ready = "";
     setPhase(html.dataset.intro === "play" ? "open" : "closed");
     const replay = () => {
       html.dataset.intro = "play";
@@ -97,7 +99,7 @@ export function Intro() {
     exiting.current = true;
     stop();
     try { sessionStorage.setItem(KEY, "1"); } catch {}
-    if (picked) window.dispatchEvent(new CustomEvent("tt:prefill", { detail: { type: formFor(picked).type } }));
+    if (picked) sendPrefill({ type: formFor(picked).type });
     setLeaving(true);
     later(600, () => {
       document.documentElement.dataset.intro = "done";
@@ -186,7 +188,7 @@ export function Intro() {
         </div>
 
         {/* tapping her ends the tour and gets a smile */}
-        <div className="intro-stage" onClick={() => { if (page === 0) { stop(); become(null); tilly.current?.cheer(); } }}>
+        <div className="intro-stage" onClick={() => { if (page === 0) { stop(); become(null); tilly.current?.cheer(); play("chirp"); } }}>
           <svg ref={svg} viewBox="55 45 490 290" role="img" aria-label={ob.mascot} />
         </div>
         <div className="intro-caption" aria-live="polite">{caption}</div>
