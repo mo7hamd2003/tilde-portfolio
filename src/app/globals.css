@@ -63,7 +63,7 @@ html[data-js] .reveal.in {
   display: inline-grid;
   vertical-align: bottom;
   overflow: hidden;
-  height: 1.15em;
+  height: 1lh; /* one line, so the word sits level with the text beside it */
 }
 .rotator > span {
   grid-area: 1 / 1;

@@ -37,7 +37,8 @@ export function PageHero({
           <p className="mt-5 max-w-xl text-lg text-white/70">{intro}</p>
           {children && <div className="mt-8 flex flex-wrap gap-3">{children}</div>}
         </div>
-        <TillySpot shape={shape} label={onboarding.mascot} className="h-52 w-full sm:h-72 lg:h-88" />
+        {/* first on phones, so she is seen without scrolling */}
+        <TillySpot shape={shape} label={onboarding.mascot} className="h-36 w-full max-lg:order-first sm:h-64 lg:h-88" />
       </div>
     </section>
   );

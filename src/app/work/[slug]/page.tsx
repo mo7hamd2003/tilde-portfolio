@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { pages, projects, services } from "@/content/site";
-import { servicePath } from "@/lib/routes";
+import { relatedFaq, servicePath } from "@/lib/routes";
 import { PageHero, primaryButton, quietButton } from "@/components/PageHero";
 import { CaseStudy } from "@/components/CaseStudy";
+import { Faq } from "@/components/Faq";
 import { TalkStrip } from "@/components/TalkStrip";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -37,6 +38,7 @@ export default async function ProjectPage(props: Props) {
           <CaseStudy p={p} />
         </div>
       </section>
+      <Faq items={relatedFaq([service?.id ?? "work"])} />
       <TalkStrip />
     </main>
   );

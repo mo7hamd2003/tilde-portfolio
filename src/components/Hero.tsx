@@ -32,8 +32,8 @@ function Rotator({ words }: { words: string[] }) {
 
 export function Hero() {
   return (
-    <section id="top" className="noise relative overflow-hidden pt-32 pb-10 sm:pt-40">
-      <div className="mx-auto grid max-w-7xl gap-12 px-5 sm:px-8 lg:grid-cols-[1.15fr_1fr] lg:items-center">
+    <section id="top" className="noise relative overflow-hidden pt-24 pb-10 sm:pt-40">
+      <div className="mx-auto grid max-w-7xl gap-4 px-5 sm:px-8 lg:grid-cols-[1.15fr_1fr] lg:items-center">
         <div>
           <p className="mb-6 inline-flex items-center gap-3 rounded-full border border-white/15 px-4 py-1.5 text-sm text-white/75">
             <span className="size-2 rounded-full bg-lime shadow-[0_0_0_4px_rgb(139_207_26/0.2)]" />
@@ -73,7 +73,7 @@ export function Hero() {
           </ul>
         </div>
 
-        <TillySpot label={onboarding.mascot} className="h-64 w-full sm:h-96" />
+        <TillySpot label={onboarding.mascot} className="h-36 w-full max-lg:order-first sm:h-64 lg:h-96" />
       </div>
 
       <div className="mx-auto mt-20 max-w-7xl px-5 sm:px-8">

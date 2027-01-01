@@ -12,7 +12,7 @@ brand colours and logo stay TechTilde's.
 
 - Separate pages instead of one long one.
 - Tilly present on every page, not only in the intro.
-- A footer gag: Tilly chases a bug, lighting it with a torch held in her tail.
+- A footer gag: now and then a bug runs along the footer and Tilly chases it.
 - Small sounds for Tilly.
 
 ## Not doing
@@ -50,7 +50,7 @@ happens on the `multipage` branch. All copy lives in `src/content/`.
 | `/services/maintenance` | Detail | shield |
 | `/about` | Story, values, team, process, ways to work together, stats when filled | gecko |
 | `/contact` | Form, "find your fit" quiz, common questions | gecko |
-| 404 | "Lost?" with Tilly searching by torchlight | gecko |
+| 404 | "Lost?" with Tilly | gecko |
 
 ## Shared parts
 
