@@ -58,7 +58,7 @@ happens on the `multipage` branch. All copy lives in `src/content/`.
   current page is marked. The logo goes home.
 - **Inner page:** breadcrumb, title, one-line intro, button, Tilly; the content; related
   questions; a talk-to-us strip; footer.
-- **Footer:** the chase strip, then links to every page.
+- **Footer:** the slim chase strip, then links to every page.
 
 ## Service pages
 
@@ -76,21 +76,22 @@ project type chosen. Any added wording is a draft for the team and states no new
 
 ## Footer chase
 
-Corrected by the user on 2027-01-01: the idea is a fleeing bug and a gecko that chases it like
-lightning, not a torch.
+Corrected by the user on 2027-01-01: a bug that flees and a gecko that chases it like
+lightning; her shape as in the intro; an occasional gimmick, not a permanent animation; small.
 
-A dark strip across the footer. Tilly takes aim, then strikes after a bug at full speed with a
-lightning bolt crackling off her tail and faint afterimages behind her. The bug panics and zips
-away once or twice before she gets it; she snaps it up in a burst of sparks, a counter goes up
-and another bug arrives. Clicking the bug or the dark sends it running and sets her off. It only
-runs while on screen. With reduced motion it is a still picture. No full-strip flashing.
+A slim strip at the top of the footer, empty most of the time. About every 20 seconds while it
+is on screen, a bug scurries across and Tilly shoots after it with lightning behind her. Usually
+she snaps it up, looks pleased for a moment and runs off; sometimes it gets away. She runs
+straight, from alternate sides, and never turns: her body folds over itself in a tight turn.
+Clicking the strip calls her over; clicking her gets a chirp. With reduced motion she just sits
+there. No counter, no full-strip flashing.
 
 ## Sounds
 
 Made in the browser (no audio files): a crackling zap when she takes off, a gecko chirp when
 clicked, a tongue snap on a catch, a soft blip when she changes shape. Nothing sounds before the
-visitor clicks; chase sounds start only after they click in the strip. A header button mutes,
-and the choice is remembered.
+visitor clicks, and visits that happen by themselves are silent. A header button mutes, and the
+choice is remembered.
 
 ## Quality
 

@@ -3,24 +3,8 @@ export type Point = [number, number];
 
 const TAU = Math.PI * 2;
 
-// The signed angle from `heading` to `desired`, the short way round.
-export const angleBetween = (heading: number, desired: number) =>
-  ((((desired - heading + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
-
-// Turn `heading` towards `desired` by at most `max` radians. For a near about-turn,
-// `prefer` (1 or -1) chooses which way round to go.
-export function turnToward(heading: number, desired: number, max: number, prefer = 0): number {
-  const diff = angleBetween(heading, desired);
-  if (prefer && Math.abs(diff) > 2.2) return heading + prefer * max;
-  return heading + Math.max(-max, Math.min(max, diff));
-}
-
-// Which side an about-turn goes round: chosen once when it starts and kept until she is
-// nearly facing the target, so it can't flip halfway.
-export function latchTurn(latched: number, diff: number, inward: number): number {
-  if (Math.abs(diff) < 1) return 0;
-  return latched || (Math.abs(diff) > 2.2 ? inward : 0);
-}
+// Seconds until her next visit.
+export const nextRunIn = (random: () => number = Math.random) => 15 + 10 * random();
 
 // How far off her line of travel the body sits, `u` of the way from snout to tail tip
 // (-1 to 1): the same tilde she rests in.
