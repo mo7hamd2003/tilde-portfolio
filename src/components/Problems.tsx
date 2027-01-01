@@ -1,13 +1,10 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { problems, services } from "@/content/site";
 import { SectionHead } from "./SectionHead";
 import { Reveal } from "./Reveal";
-
-export function selectService(id: string) {
-  window.dispatchEvent(new CustomEvent("tt:service", { detail: id }));
-  document.getElementById("services")?.scrollIntoView({ behavior: "smooth" });
-}
+import { servicePath } from "@/lib/routes";
 
 export function Problems() {
   const [i, setI] = useState(0);
@@ -50,13 +47,9 @@ export function Problems() {
                 <span className="text-ink/70">
                   Service: <strong className="text-ink">{svc.name}</strong>
                 </span>
-                <button
-                  type="button"
-                  onClick={() => selectService(svc.id)}
-                  className="rounded-full bg-ink px-5 py-3 font-semibold text-white transition hover:bg-ink-3"
-                >
+                <Link href={servicePath(svc.id)} className="rounded-full bg-ink px-5 py-3 font-semibold text-white transition hover:bg-ink-3">
                   See what&apos;s included →
-                </button>
+                </Link>
               </div>
             </div>
           </Reveal>

@@ -1,7 +1,6 @@
 "use client";
 import type { MouseEvent } from "react";
 import { values, team } from "@/content/site";
-import { SectionHead } from "./SectionHead";
 import { Reveal } from "./Reveal";
 
 export const trackGlow = (e: MouseEvent<HTMLElement>) => {
@@ -12,13 +11,9 @@ export const trackGlow = (e: MouseEvent<HTMLElement>) => {
 
 export function About() {
   return (
-    <section id="about" className="py-14 sm:py-32">
+    <section className="py-10 sm:py-24">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <SectionHead
-          kicker="about"
-          title="Small team. Serious about craft."
-          lead="TechTilde started with a shared passion for technology and building things that matter. We believe great software comes from thoughtful engineering, clear communication and genuine collaboration."
-        />
+        <h2 className="mb-6 text-3xl font-bold tracking-tight sm:text-4xl">What we value</h2>
 
         <div className="swipe grid gap-4 md:grid-cols-3">
           {values.map((v, i) => (
@@ -33,7 +28,7 @@ export function About() {
         </div>
 
         <Reveal className="mt-10 sm:mt-16">
-          <p className="mb-6 font-mono text-sm text-white/50">~/techtilde $ ls team/</p>
+          <h2 className="mb-6 text-3xl font-bold tracking-tight sm:text-4xl">The team</h2>
           <div className="swipe grid gap-4 md:grid-cols-3">
             {team.map((m) => (
               <a

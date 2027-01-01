@@ -1,21 +1,21 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
-import { faq } from "@/content/site";
 import { SectionHead } from "./SectionHead";
 import { Reveal } from "./Reveal";
-import { visibleFaq } from "@/lib/content";
 
-export function Faq() {
+export function Faq({ items, title = "Questions clients ask us.", ask = true }: { items: { q: string; a: string }[]; title?: string; ask?: boolean }) {
   const [open, setOpen] = useState<number | null>(0);
+  if (!items.length) return null;
   return (
-    <section id="faq" className="py-14 sm:py-32">
-      <div className="mx-auto grid max-w-7xl gap-10 px-5 sm:px-8 lg:grid-cols-[1fr_1.5fr]">
+    <section id="faq" className="py-14 sm:py-24">
+      <div className="mx-auto grid max-w-7xl gap-6 px-5 sm:px-8 lg:grid-cols-[1fr_1.5fr] lg:gap-10">
         <div>
-          <SectionHead kicker="faq" title="Questions clients ask us." lead="Can't find yours? Send it over and a developer will answer." />
-          <a href="#contact" className="-mt-4 inline-block rounded-full border border-white/20 px-6 py-3 font-semibold transition hover:border-lime hover:text-lime">Ask a question</a>
+          <SectionHead kicker="faq" title={title} lead="Can't find yours? Send it over and a developer will answer." />
+          {ask && <Link href="/contact" className="-mt-4 inline-block rounded-full border border-white/20 px-6 py-3 font-semibold transition hover:border-lime hover:text-lime">Ask a question</Link>}
         </div>
         <Reveal as="ul" className="divide-y divide-white/10 border-y border-white/10">
-          {visibleFaq(faq).map((f, i) => {
+          {items.map((f, i) => {
             const on = open === i;
             return (
               <li key={f.q}>

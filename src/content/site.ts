@@ -15,12 +15,55 @@ export const brand = {
 };
 
 export const nav = [
-  { href: "#services", label: "Services" },
-  { href: "#work", label: "Work" },
-  { href: "#process", label: "Process" },
-  { href: "#about", label: "About" },
-  { href: "#faq", label: "FAQ" },
+  { href: "/work", label: "Work" },
+  { href: "/services", label: "Services" },
+  { href: "/about", label: "About" },
+  { href: "/contact", label: "Contact" },
 ];
+
+// Headline, one-line intro and search description for each page.
+export const pages = {
+  home: {
+    title: "TechTilde | Websites, web apps and custom software",
+    description: "TechTilde is a software studio building websites, web applications, custom software and UI/UX design for businesses, in English and Arabic.",
+  },
+  work: {
+    crumb: "Work",
+    title: "Work that speaks for itself.",
+    intro: "Recent projects, built end to end. Try the demos.",
+    description: "Recent TechTilde projects: business websites with an admin panel, and QR menus for cafés and restaurants.",
+  },
+  services: {
+    crumb: "Services",
+    title: "Digital solutions, built with intention.",
+    intro: "We turn your ideas and business needs into carefully designed, reliable digital products.",
+    description: "Website development, web applications, custom software, UI/UX design, and maintenance and support.",
+  },
+  about: {
+    crumb: "About",
+    title: "Small team. Serious about craft.",
+    intro: "TechTilde started with a shared passion for technology and building things that matter. We believe great software comes from thoughtful engineering, clear communication and genuine collaboration.",
+    description: "Meet the developers behind TechTilde, how we work and what we value.",
+  },
+  contact: {
+    crumb: "Contact",
+    title: "Let's make something happen.",
+    intro: "Tell us what you're building. A developer, not a salesperson, will reply.",
+    description: "Tell TechTilde about your project, or answer four quick questions to find the right service.",
+  },
+  notFound: {
+    title: "Lost?",
+    intro: "That page isn't here. Tilly looked everywhere.",
+    button: "Go home",
+  },
+};
+
+// The strip near the bottom of most pages.
+export const talk = {
+  title: "Have something in mind?",
+  body: "Tell us what you're building. A developer will reply.",
+  button: "Let's talk",
+};
 
 export const hero = {
   eyebrow: "Software studio",
@@ -28,8 +71,8 @@ export const hero = {
   rotating: ["websites", "web apps", "custom software", "admin panels", "digital products"],
   lead:
     "We're TechTilde, a small team of developers building thoughtful websites, powerful applications and digital solutions that help businesses move forward.",
-  primary: { label: "Start a project", href: "#matcher" },
-  secondary: { label: "See our work", href: "#work" },
+  primary: { label: "Start a project", href: "/contact#matcher" },
+  secondary: { label: "See our work", href: "/work" },
   points: [
     "Work directly with the developers",
     "Websites you can update yourself",
@@ -84,12 +127,16 @@ export type Service = {
   idealFor: string;
   timeline: string;
   project?: string; // id of a related case study
+  slug: string; // its address: /services/<slug>
+  shape: ShapeName; // what Tilly turns into on its page
 };
 
 // "includes" lists are a first draft for the team to confirm.
 export const services: Service[] = [
   {
     id: "web",
+    slug: "website-development",
+    shape: "website",
     name: "Website Development",
     short: "Websites",
     summary: "Modern, responsive websites designed for performance, usability and growth.",
@@ -105,6 +152,8 @@ export const services: Service[] = [
   },
   {
     id: "apps",
+    slug: "web-applications",
+    shape: "webapp",
     name: "Web Applications",
     short: "Web apps",
     summary: "Custom applications that simplify processes and solve real problems.",
@@ -120,6 +169,8 @@ export const services: Service[] = [
   },
   {
     id: "custom",
+    slug: "custom-software",
+    shape: "software",
     name: "Custom Software",
     short: "Custom software",
     summary: "Software solutions tailored to specific business requirements.",
@@ -134,6 +185,8 @@ export const services: Service[] = [
   },
   {
     id: "design",
+    slug: "ui-ux-design",
+    shape: "design",
     name: "UI/UX Design",
     short: "UI/UX design",
     summary: "Clear, intuitive digital experiences with thoughtful design.",
@@ -148,6 +201,8 @@ export const services: Service[] = [
   },
   {
     id: "support",
+    slug: "maintenance",
+    shape: "support",
     name: "Maintenance & Support",
     short: "Maintenance",
     summary: "Ongoing improvements, maintenance and technical assistance.",
@@ -175,11 +230,15 @@ export type Project = {
   results: string;
   client: string;
   link?: string;
+  slug: string; // its address: /work/<slug>
+  shape: ShapeName;
 };
 
 export const projects: Project[] = [
   {
     id: "portfolio-sites",
+    slug: "portfolio-websites",
+    shape: "website",
     kind: "Website",
     label: "Website & admin panel",
     name: "Portfolio Websites",
@@ -194,6 +253,8 @@ export const projects: Project[] = [
   },
   {
     id: "qr-menus",
+    slug: "qr-menus",
+    shape: "mobile",
     kind: "Web app",
     label: "Web app",
     name: "QR Menus for Cafés & Restaurants",
@@ -304,37 +365,46 @@ export const engagement = [
   },
 ];
 
+// `topics` picks which pages show a question: a service id, "work", "services" or "about".
 export const faq = [
   {
     q: "How much does a project cost?",
+    topics: ["services", "web", "apps", "custom", "design"],
     a: "It depends on what you need. After a short call we send a quote for the scope we agreed. [[Add a starting price or typical range, and say whether quotes are fixed or hourly.]]",
   },
   {
     q: "How long does it take?",
+    topics: ["services", "work", "web", "apps", "custom"],
     a: "[[Typical timelines, e.g. a business website in X weeks, a web app in Y weeks.]] We share the timeline with the quote, before any work starts.",
   },
   {
     q: "Can we update the website ourselves?",
+    topics: ["work", "web", "apps"],
     a: "Yes. We can build an admin panel where your team edits text and images, shows or hides sections and reorders them, with no developer needed.",
   },
   {
     q: "Do you build in Arabic?",
+    topics: ["work", "web", "design"],
     a: "Yes. We build in English, Arabic or both, including right-to-left layouts, like our bilingual QR menus.",
   },
   {
     q: "Who will we talk to during the project?",
+    topics: ["about", "services", "custom", "design"],
     a: "The developers building your product. There are no account managers or middle layers.",
   },
   {
     q: "What happens after launch?",
+    topics: ["about", "support", "apps"],
     a: "We stay on to fix, update and improve the product through our maintenance and support service. [[Add support terms, e.g. included months after launch.]]",
   },
   {
     q: "Is our product secure?",
+    topics: ["support", "custom", "apps"],
     a: "Security is part of the build, not an afterthought. Our team includes a security engineer who reviews code for vulnerabilities.",
   },
   {
     q: "Who owns the code and designs?",
+    topics: ["about", "custom"],
     a: "[[State your ownership policy, e.g. the client owns the code and designs once the project is paid.]]",
   },
 ];

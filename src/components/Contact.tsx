@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { brand, projectTypes, startTimes } from "@/content/site";
 import { hasPlaceholder, whatsappLink } from "@/lib/content";
 import { Reveal } from "./Reveal";
+import { clearPrefill, readPrefill, type Prefill } from "@/lib/prefill";
 
 // Form submissions go to Web3Forms, as on the current site.
 // Set NEXT_PUBLIC_WEB3FORMS_KEY in Vercel's environment variables.
@@ -17,12 +18,14 @@ export function Contact() {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
 
   useEffect(() => {
-    const on = (e: Event) => {
-      const d = (e as CustomEvent<{ type?: string; message?: string; timeline?: string }>).detail;
+    const apply = (d: Prefill) => {
       if (d.type && projectTypes.includes(d.type)) setType(d.type);
       if (d.message) setMessage(d.message);
       if (d.timeline && startTimes.includes(d.timeline)) setTimeline(d.timeline);
     };
+    // chosen on another page, or (the quiz) on this one
+    try { apply(readPrefill(sessionStorage)); } catch {}
+    const on = (e: Event) => apply((e as CustomEvent<Prefill>).detail);
     window.addEventListener("tt:prefill", on);
     return () => window.removeEventListener("tt:prefill", on);
   }, []);
@@ -45,6 +48,7 @@ export function Contact() {
       const json = await res.json();
       if (!json.success) throw new Error(json.message);
       setStatus({ kind: "ok", text: "Thanks! We'll get back to you soon." });
+      try { clearPrefill(sessionStorage); } catch {}
       form.reset();
       setMessage("");
       setType(projectTypes[0]);
@@ -59,13 +63,11 @@ export function Contact() {
   const whatsapp = whatsappLink(brand.whatsapp);
 
   return (
-    <section id="contact" className="noise border-t border-white/10 py-14 sm:py-32">
+    <section id="contact" className="border-t border-white/10 py-12 sm:py-24">
       <div className="mx-auto grid max-w-7xl gap-12 px-5 sm:px-8 lg:grid-cols-2">
         <Reveal>
-          <p className="mb-4 font-mono text-sm text-lime">~/contact</p>
-          <h2 className="text-5xl leading-[1.02] font-bold tracking-tight sm:text-6xl">Let&apos;s make something happen.</h2>
-          <p className="mt-6 max-w-md text-lg text-white/70">Tell us what you&apos;re building. A developer, not a salesperson, will reply.</p>
-          <dl className="mt-10 space-y-5">
+          <h2 className="text-3xl font-bold tracking-tight">Send us a message</h2>
+          <dl className="mt-8 space-y-5">
             <div>
               <dt className="text-sm text-white/50">Email</dt>
               <dd><a href={`mailto:${brand.email}`} className="text-xl font-semibold hover:text-lime">{brand.email}</a></dd>
