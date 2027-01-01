@@ -1,0 +1,263 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #141619;
+  --color-ink-2: #1c1f23;
+  --color-ink-3: #262a30;
+  --color-cream: #f5f4ee;
+  --color-cream-2: #ebeae2;
+  --color-lime: #8bcf1a;
+  --color-lime-2: #a6e43a;
+  --color-mute: #9aa0a6;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 80px;
+}
+body {
+  background: var(--color-ink);
+  color: #fff;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+::selection {
+  background: var(--color-lime);
+  color: var(--color-ink);
+}
+:focus-visible {
+  outline: 2px solid var(--color-lime);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Reveal on scroll */
+/* (only when scripts run, so the page is readable without them) */
+html[data-js] .reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--d, 0ms);
+}
+html[data-js] .reveal.in {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Rotating word in the hero */
+.rotator {
+  display: inline-grid;
+  vertical-align: bottom;
+  overflow: hidden;
+  height: 1.15em;
+}
+.rotator > span {
+  grid-area: 1 / 1;
+  transition: transform 0.6s cubic-bezier(0.7, 0, 0.2, 1), opacity 0.6s;
+  white-space: nowrap;
+}
+
+/* Tech marquee */
+.marquee {
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 32s linear infinite;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+@keyframes marquee {
+  to {
+    /* half the track plus half a gap (gap-3), so the loop has no jump */
+    transform: translateX(calc(-50% - 0.375rem));
+  }
+}
+
+/* Card rows you swipe through on phones */
+@media (max-width: 767px) {
+  .swipe {
+    display: flex !important;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    margin-inline: -20px;
+    padding: 4px 20px 8px;
+    scroll-padding-inline: 20px;
+  }
+  .swipe > * {
+    flex: 0 0 82%;
+    scroll-snap-align: start;
+  }
+}
+
+/* Card that follows the pointer with a soft glow */
+.glow {
+  position: relative;
+  isolation: isolate;
+}
+.glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgb(139 207 26 / 0.16), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.3s;
+  z-index: -1;
+}
+.glow:hover::before {
+  opacity: 1;
+}
+
+.noise {
+  background-image: radial-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  html[data-js] .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .marquee-track {
+    animation: none;
+  }
+  .rotator > span {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="animate-"] {
+    animation: none !important;
+  }
+}
+
+/* ---------- Intro (src/components/intro) ---------- */
+.intro {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--color-ink);
+  outline: none;
+  /* sideways swipes change screens here, not the browser's back/forward */
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  transition: opacity 0.5s ease, transform 0.6s cubic-bezier(0.7, 0, 0.2, 1);
+}
+html[data-intro="play"] .intro { display: block; }
+.intro.intro-gone { opacity: 0; transform: translateY(-32px); pointer-events: none; }
+.intro-col {
+  height: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 12px 20px 20px;
+  display: grid;
+  grid-template-rows: auto minmax(140px, 1fr) auto auto;
+}
+.intro-top { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; height: 44px; }
+.intro-top button { height: 44px; color: #b9bec5; font-size: 15px; }
+.intro-top button:hover { color: #fff; }
+.intro-back { justify-self: start; padding-right: 12px; }
+.intro-skip { justify-self: end; padding-left: 12px; }
+.intro-segs { display: flex; gap: 6px; justify-content: center; }
+.intro-segs i { width: 28px; height: 3px; border-radius: 9px; background: #3a3f46; transition: background 0.3s; }
+.intro-segs i.on { background: var(--color-lime); }
+.intro-stage { position: relative; min-height: 0; }
+.intro-stage svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.intro-caption {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-lime-2);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+}
+/* all panels share one cell, so the stage keeps its size from screen to screen */
+.intro-panels { display: grid; text-align: center; }
+.intro-panel {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 12px;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.25s ease, transform 0.35s ease, visibility 0s 0.25s;
+}
+.intro-panel.on {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.45s ease 0.2s, transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s;
+}
+.intro-panel h2 { font-size: clamp(28px, 5.2vh, 44px); line-height: 1.08; letter-spacing: -0.025em; font-weight: 700; text-wrap: balance; }
+.intro-panel p { color: #b9bec5; max-width: 46ch; margin: 0 auto; text-wrap: pretty; }
+.intro-choices { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.intro-choices button {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 99px;
+  border: 1px solid #3a3f46;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+.intro-choices button:hover { border-color: var(--color-lime); }
+.intro-choices button[aria-pressed="true"] { background: var(--color-lime); border-color: var(--color-lime); color: var(--color-ink); font-weight: 700; }
+.intro-go {
+  flex: none;
+  min-height: 52px;
+  width: min(100%, 360px);
+  margin: 6px auto 0;
+  border-radius: 99px;
+  background: var(--color-lime);
+  color: var(--color-ink);
+  font-size: 17px;
+  font-weight: 700;
+}
+.intro-go:hover { background: var(--color-lime-2); }
+@media (max-width: 380px) {
+  .intro-caption { font-size: 12.5px; }
+}
+@media (max-height: 700px) {
+  .intro-col { padding-bottom: 12px; }
+  .intro-panel { gap: 8px; }
+  .intro-panel p { font-size: 15px; line-height: 1.4; }
+  .intro-choices button { min-height: 40px; padding: 0 14px; font-size: 15px; }
+  .intro-go { min-height: 46px; margin-top: 2px; }
+}
+@media (max-height: 700px) and (max-width: 560px) {
+  .intro-hint { display: none; }
+  .intro-choices { gap: 6px; }
+  .intro-choices button { padding: 0 11px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro, .intro * { transition: none !important; }
+}
