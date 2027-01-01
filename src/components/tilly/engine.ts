@@ -2,6 +2,7 @@
 // jitter and always settles exactly into the pose at the end of that path.
 // Feet stay planted until the body leaves them behind, then step in diagonal pairs.
 import { SHAPES, type ShapeName } from "./shapes";
+import { turnToward, angleBetween, latchTurn, curlTail } from "./chase-math";
 
 export type Pose = "logo" | "look" | "hunt";
 type Point = [number, number];
@@ -67,12 +68,22 @@ class Path {
   }
   at(d: number): Point {
     const { p, l } = this;
-    if (d <= 0) return add(p[0], norm(sub(p[0], p[1])), -d);
+    if (d <= l[0]) return add(p[0], norm(sub(p[0], p[1])), l[0] - d);
     if (d >= this.length) return p[p.length - 1];
     let a = 0, b = l.length - 1;
     while (b - a > 1) { const m = (a + b) >> 1; if (l[m] < d) a = m; else b = m; }
     const u = (d - l[a]) / (l[b] - l[a] || 1);
     return [lerp(p[a][0], p[b][0], u), lerp(p[a][1], p[b][1], u)];
+  }
+  // Move the front end to `q`, keeping points about 3 units apart.
+  extend(q: Point, keep: number) {
+    const { p, l } = this;
+    if (len(sub(p[p.length - 1], p[p.length - 2])) < 3) { p.pop(); l.pop(); }
+    p.push(q); l.push(l[l.length - 1] + len(sub(q, p[p.length - 2])));
+    this.length = l[l.length - 1];
+    let old = 0;
+    while (this.length - l[old + 1] > keep) old++;
+    if (old > 50) { p.splice(0, old); l.splice(0, old); }
   }
 }
 
@@ -108,10 +119,12 @@ function loop(p: Point[]) {
 let uid = 0;
 
 export class Tilly {
-  private svg: SVGSVGElement;
+  private svg: SVGSVGElement | SVGGElement;
   private still: boolean;
   private time = 0;
   private lean = 0;
+  private drive: { at: Point; heading: number; want: Point | null; speed: number; side: number; mid: number; turn: number } | null = null;
+  private lick: { t: number; to: Point } | null = null;
   private happy = 0;
   private blinkIn = 2.2;
   private blink = 0;
@@ -144,7 +157,8 @@ export class Tilly {
   private eyes!: { side: number; group: SVGGElement; ball: SVGGElement; pupil: SVGGElement; shut: SVGGElement }[];
   private bug!: SVGGElement;
 
-  constructor(svg: SVGSVGElement, { still = false }: { still?: boolean } = {}) {
+  // `manual` leaves the clock to the caller, who then calls update(seconds).
+  constructor(svg: SVGSVGElement | SVGGElement, { still = false, manual = false }: { still?: boolean; manual?: boolean } = {}) {
     this.svg = svg; this.still = still;
     this.legs = [
       { u: 0.27, side: -1, front: true, group: 0 }, { u: 0.27, side: 1, front: true, group: 1 },
@@ -164,7 +178,63 @@ export class Tilly {
       this.raf = requestAnimationFrame(tick);
     };
     this.update(0);
-    if (!still) this.raf = requestAnimationFrame(tick);
+    if (!still && !manual) this.raf = requestAnimationFrame(tick);
+  }
+
+  // Crawl freely instead of holding a pose, tail curled forward over her back.
+  roam(at_: Point, heading: number) {
+    const count = Math.ceil(BODY / 3) + 4;
+    const back = Array.from({ length: count }, (_, i): Point => {
+      const d = (count - 1 - i) * 3;
+      return [at_[0] - Math.cos(heading) * d, at_[1] - Math.sin(heading) * d];
+    });
+    this.path = new Path(back); this.head = this.path.length;
+    this.drive = { at: at_, heading, want: null, speed: 0, side: Math.cos(heading) < 0 ? -1 : 1, mid: at_[1], turn: 0 };
+    this.travel = null; this.shape = null; this.from = null; this.morphT = 1;
+    this.legs.forEach((l) => { l.foot = null; l.step = null; });
+    this.update(0);
+  }
+
+  // Where to crawl to while roaming (null to stop), and the height to turn back towards.
+  follow(target: Point | null, mid?: number) {
+    if (!this.drive) return;
+    this.drive.want = target;
+    if (mid !== undefined) this.drive.mid = mid;
+  }
+
+  // Flick the tongue out to a point and look pleased.
+  snap(to: Point) { this.lick = { t: 0, to }; }
+
+  // Where her snout and tail tip are, and which way the tail points.
+  ends(): { mouth: Point; tail: Point; aim: Point } {
+    const p = this.shown!.pts;
+    return { mouth: p[0], tail: p[N], aim: norm(sub(p[N], p[N - 8])) };
+  }
+
+  private steer(dt: number) {
+    const d = this.drive!;
+    const dist = d.want ? len(sub(d.want, d.at)) : 0;
+    let sharp = 0;
+    if (d.want) {
+      const desired = Math.atan2(d.want[1] - d.at[1], d.want[0] - d.at[0]);
+      const diff = angleBetween(d.heading, desired);
+      sharp = Math.abs(diff) / Math.PI;
+      // about-turns go towards the middle, so she never swings out of the strip
+      const inward = (Math.cos(d.heading) < 0 ? 1 : -1) * (d.at[1] > d.mid ? 1 : -1);
+      d.turn = latchTurn(d.turn, diff, inward);
+      d.heading = turnToward(d.heading, desired, 4.2 * dt, d.turn);
+    }
+    // she slows down to turn, which keeps the turn tight
+    const pace = clamp(dist * 2.2, 40, 250) * (1 - 0.55 * sharp);
+    d.speed += ((d.want ? pace : 0) - d.speed) * Math.min(1, dt * 6);
+    if (d.speed > 2) {
+      d.at = add(d.at, [Math.cos(d.heading), Math.sin(d.heading)], d.speed * dt);
+      this.path.extend(d.at, BODY + 40);
+      this.head = this.path.length;
+    }
+    this.speed = d.speed;
+    // the curl swings to the other side when she turns round
+    d.side += ((Math.cos(d.heading) < 0 ? -1 : 1) - d.side) * Math.min(1, dt * 4);
   }
 
   build() {
@@ -334,10 +404,10 @@ export class Tilly {
       off += this.lean * 10 * smooth(clamp((0.24 - u) / 0.24)) * idle;
       pts.push(add(p, n, off));
     }
-    return pts;
+    return this.drive ? curlTail(pts, 0.55, this.drive.side * Math.PI * 1.05) : pts;
   }
 
-  private toStage(p: Point): Point | null {
+  toStage(p: Point): Point | null {
     const m = this.svg.getScreenCTM();
     if (!m) return null;
     const q = new DOMPoint(p[0], p[1]).matrixTransform(m.inverse());
@@ -356,6 +426,8 @@ export class Tilly {
       if (tr.t >= 1) { this.travel = null; this.speed = 0; finished = tr.done; }
     }
 
+    if (this.drive && dt && !this.still) this.steer(dt);
+
     if (this.morphT < 1) this.morphT = Math.min(1, this.morphT + dt / MORPH);
     if (this.shape) this.detailT += dt;
     const look = this.pointer && this.toStage(this.pointer);
@@ -363,7 +435,7 @@ export class Tilly {
     const dir = (i: number) => norm(sub(spine[Math.max(0, i - 3)], spine[Math.min(N, i + 3)]));
     const headT = dir(3), headN: Point = [-headT[1], headT[0]];
     const neck = at(0.09);
-    const wantLean = look && !this.hunt && !this.shape ? clamp(((look[0] - spine[neck][0]) * headN[0] + (look[1] - spine[neck][1]) * headN[1]) / 160, -1, 1) : 0;
+    const wantLean = look && !this.hunt && !this.shape && !this.drive ? clamp(((look[0] - spine[neck][0]) * headN[0] + (look[1] - spine[neck][1]) * headN[1]) / 160, -1, 1) : 0;
     this.lean += (wantLean - this.lean) * Math.min(1, dt * 5);
 
     const left: Point[] = [], right: Point[] = [];
@@ -408,6 +480,13 @@ export class Tilly {
         else { this.hunt = null; this.happy = 1.2; }
       }
     }
+    const k = this.lick;
+    if (k) {
+      k.t += dt;
+      const tip = add(spine[0], headT, 13), out = clamp(k.t / 0.08), back = clamp((k.t - 0.1) / 0.14);
+      if (back < 1) tongue = 'M' + f(tip) + 'L' + f([lerp(tip[0], k.to[0], out * (1 - back)), lerp(tip[1], k.to[1], out * (1 - back))]);
+      else { this.lick = null; this.happy = 1.1; }
+    }
     this.tongue.setAttribute('d', tongue);
     this.bug.setAttribute('opacity', bugAt ? '1' : '0');
     if (bugAt) this.bug.setAttribute('transform', `translate(${f(bugAt)})`);
@@ -418,7 +497,7 @@ export class Tilly {
     this.happy = Math.max(0, this.happy - dt);
     const lid = this.blink ? Math.max(0.1, Math.abs(this.blink - 0.08) / 0.08) : 1;
     const angle = (Math.atan2(headT[1], headT[0]) * 180) / Math.PI;
-    const focus = bugAt || (this.travel ? add(spine[0], headT, 120) : look);
+    const focus = bugAt || (this.drive ? this.drive.want : null) || (this.travel ? add(spine[0], headT, 120) : look);
     // index of the point a given distance back from the snout
     const along = (d: number) => { let i = 0; while (i < N && d > 0) { d -= len(sub(spine[i + 1], spine[i])); i++; } return i; };
     this.eyes.forEach((eye) => {
