@@ -6,8 +6,8 @@ export const hasPlaceholder = (s: string) => s.includes("[[");
 export const stripPlaceholders = (s: string) =>
   s.replace(/\[\[[^\]]*\]\]/g, "").replace(/\s{2,}/g, " ").trim();
 
-export const visibleFaq = (faq: { q: string; a: string }[]) =>
-  faq.map(({ q, a }) => ({ q, a: stripPlaceholders(a) })).filter((f) => f.a);
+export const visibleFaq = <T extends { q: string; a: string }>(faq: T[]) =>
+  faq.map((f) => ({ ...f, a: stripPlaceholders(f.a) })).filter((f) => f.a);
 
 export const visibleStats = <T extends { value: string }>(stats: T[]) =>
   stats.filter((s) => !hasPlaceholder(s.value));
