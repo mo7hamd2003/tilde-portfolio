@@ -60,6 +60,9 @@ export function createChase(svg: SVGSVGElement, { still = false, onCatch }: { st
   tilly.roam([still ? W * 0.62 : Math.min(W * 0.4, 460), mid()], 0);
   if (still) bug.at = [W * 0.85, mid()];
 
+  // she never aims past the edge of the strip, even when the bug is beyond it
+  const inside = ([x, y]: Point): Point => [Math.max(110, Math.min(W - 110, x)), y];
+
   const strike = () => {
     if (striking || bug.gone > 0) return;
     striking = true;
@@ -70,7 +73,7 @@ export function createChase(svg: SVGSVGElement, { still = false, onCatch }: { st
   // somewhere far from her for the bug to bolt to
   const flee = () => {
     const head = tilly.ends().mouth;
-    const x = head[0] < W / 2 ? rand(0.66, 0.9) : rand(0.1, 0.34);
+    const x = head[0] < W / 2 ? rand(0.66, 0.85) : rand(0.15, 0.34);
     bug.goal = [W * x, rand(low(), high())];
     bug.dash = 0.6;
   };
@@ -152,7 +155,7 @@ export function createChase(svg: SVGSVGElement, { still = false, onCatch }: { st
 
       if (striking) {
         timer += dt;
-        tilly.follow(bug.at, DASH, mid());
+        tilly.follow(inside(bug.at), DASH, mid());
         if (gap < 190 && bug.escapes > 0 && bug.dash <= 0) {
           // it sees her coming and is gone
           bug.escapes--;
@@ -168,7 +171,7 @@ export function createChase(svg: SVGSVGElement, { still = false, onCatch }: { st
         // she overshot or lost it: stop and take aim again
         if (striking && timer > 0.7 && (bug.dash > 0.25 || timer > 2)) wait(rand(0.45, 0.9));
       } else {
-        tilly.follow(bug.at, 0, mid());
+        tilly.follow(inside(bug.at), 0, mid());
         timer -= dt;
         if (timer <= 0 && bug.at[0] > 20 && bug.at[0] < W - 20) strike();
       }
