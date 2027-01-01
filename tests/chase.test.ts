@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { turnToward, curlTail, latchTurn } from "../src/components/tilly/chase-math.ts";
+import { turnToward, latchTurn, bolt } from "../src/components/tilly/chase-math.ts";
 import { canPlay } from "../src/components/tilly/sound.ts";
 
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
@@ -14,28 +14,6 @@ test("turns toward the target, no faster than allowed", () => {
 test("turns the short way round", () => {
   close(turnToward(3, -3, 0.1), 3.1);
   close(turnToward(-3, 3, 0.1), -3.1);
-});
-
-// a straight gecko facing right: head at x=100, tail tip at x=0
-const straight = Array.from({ length: 101 }, (_, i): [number, number] => [100 - i, 0]);
-
-test("curls only the tail, keeping its length", () => {
-  const out = curlTail(straight, 0.55, Math.PI);
-  assert.deepEqual(out.slice(0, 56), straight.slice(0, 56));
-  let length = 0;
-  for (let i = 56; i <= 100; i++) length += Math.hypot(out[i][0] - out[i - 1][0], out[i][1] - out[i - 1][1]);
-  close(length, 45);
-});
-
-test("a half turn upward leaves the tip above the body, pointing forward", () => {
-  const out = curlTail(straight, 0.55, Math.PI);
-  assert.ok(out[100][1] < -20, "tip is not above");
-  assert.ok(out[100][0] > out[99][0], "tip does not point forward");
-});
-
-test("the other way round curls downward, and no turn changes nothing", () => {
-  assert.ok(curlTail(straight, 0.55, -Math.PI)[100][1] > 20);
-  curlTail(straight, 0.55, 0).forEach((p, i) => { close(p[0], straight[i][0]); close(p[1], straight[i][1]); });
 });
 
 test("stays silent when muted or before the visitor has clicked", () => {
@@ -56,4 +34,24 @@ test("keeps to one side for the whole of an about-turn", () => {
   assert.equal(latchTurn(-1, 1.5, 1), -1); // still turning
   assert.equal(latchTurn(-1, 0.5, 1), 0); // nearly there: let go
   assert.equal(latchTurn(0, 1.5, 1), 0); // an ordinary turn needs no side
+});
+
+const distanceFromAxis = (pts: [number, number][]) => pts.map((p) => Math.abs(p[1]));
+
+test("a bolt starts and ends where the path does", () => {
+  const out = bolt([[0, 0], [100, 0]], 20, 8, () => 1);
+  assert.deepEqual(out[0], [0, 0]);
+  assert.deepEqual(out[out.length - 1], [100, 0]);
+});
+
+test("a bolt zig-zags from side to side, no wider than asked", () => {
+  const out = bolt([[0, 0], [100, 0]], 20, 8, () => 1);
+  assert.equal(out.length, 6); // a kink every 20 units
+  assert.ok(Math.max(...distanceFromAxis(out)) <= 8 + 1e-9);
+  assert.ok(out[1][1] * out[2][1] < 0, "neighbouring kinks are on the same side");
+});
+
+test("a path too short to kink is left alone", () => {
+  assert.deepEqual(bolt([[0, 0], [5, 0]], 20, 8, () => 1), [[0, 0], [5, 0]]);
+  assert.deepEqual(bolt([[3, 3]], 20, 8, () => 1), [[3, 3]]);
 });

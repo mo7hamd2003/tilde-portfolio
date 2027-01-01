@@ -1,11 +1,11 @@
-// The footer gag: Tilly hunts a bug in the dark, lighting it with a torch held in her tail.
+// The footer gag: a bug runs for its life and Tilly strikes after it like lightning.
 import { Tilly } from "./engine";
 import { play } from "./sound";
-import type { Point } from "./chase-math";
+import { bolt, type Point } from "./chase-math";
 
 const NS = "http://www.w3.org/2000/svg";
-// things hiding in the dark, seen only by torchlight
-const SCRAPS = ["// TODO", "undefined", "NaN", "404", "null", "<<<<<<< HEAD", "works on my machine", "off by one", "segfault", "console.log(x)", "// why?", "git push -f", "NullReference", "// temporary", "it compiled", "HTTP 500", "cache?", "v2_final_FINAL"];
+const DASH = 1150; // her top speed, units a second
+const TRAIL = 0.32; // how long the lightning behind her lasts, seconds
 
 function el(tag: string, attrs: Record<string, string | number>, parent: Element) {
   const e = document.createElementNS(NS, tag) as SVGElement;
@@ -16,6 +16,7 @@ function el(tag: string, attrs: Record<string, string | number>, parent: Element
 
 const dist = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
+const line = (pts: Point[]) => (pts.length < 2 ? "" : "M" + pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("L"));
 
 export type Chase = { help(): void; destroy(): void };
 
@@ -28,38 +29,16 @@ export function createChase(svg: SVGSVGElement, { still = false, onCatch }: { st
     svg.setAttribute("viewBox", `0 0 ${W.toFixed(0)} ${H.toFixed(0)}`);
   };
   size();
+  const low = () => H * 0.34, high = () => H * 0.72, mid = () => H * 0.53;
 
   svg.textContent = "";
-  const defs = el("defs", {}, svg);
-  const fade = el("linearGradient", { id: "tt-beam", gradientUnits: "userSpaceOnUse" }, defs);
-  el("stop", { offset: 0, "stop-color": "#eaffb8", "stop-opacity": 0.5 }, fade);
-  el("stop", { offset: 1, "stop-color": "#eaffb8", "stop-opacity": 0 }, fade);
-  const halo = el("radialGradient", { id: "tt-spot" }, defs);
-  el("stop", { offset: 0, "stop-color": "#eaffb8", "stop-opacity": 0.3 }, halo);
-  el("stop", { offset: 1, "stop-color": "#eaffb8", "stop-opacity": 0 }, halo);
-  const mask = el("mask", { id: "tt-torch", maskUnits: "userSpaceOnUse", x: -2000, y: -2000, width: 9000, height: 5000 }, defs);
-  const maskCone = el("path", { fill: "#fff" }, mask);
-  const maskSpot = el("circle", { r: 90, fill: "#fff" }, mask);
+  const stroke = (color: string, width: number, opacity: number) =>
+    el("path", { fill: "none", stroke: color, "stroke-width": width, opacity, "stroke-linecap": "round", "stroke-linejoin": "round", "pointer-events": "none" }, svg);
+  // behind her: afterimages, then the bolt
+  const ghosts = [0.2, 0.12, 0.06].map((o) => el("path", { fill: "#9fe02c", opacity: o, "pointer-events": "none" }, svg));
+  const glow = stroke("#9fe02c", 22, 0.34), core = stroke("#fbfff0", 3.5, 1), forks = stroke("#d6ff85", 2, 0.8);
+  const speedLines = stroke("#ff9a80", 3, 0.6);
 
-  const dark = el("g", { mask: "url(#tt-torch)", "pointer-events": "none" }, svg);
-  const scraps = SCRAPS.map((s) => {
-    const t = el("text", { fill: "#9fe02c", opacity: 0.75, "font-family": "ui-monospace, Consolas, monospace", "font-size": 22 }, dark);
-    t.textContent = s;
-    return t;
-  });
-  // three rows; fewer columns on narrow strips, so the words don't run into each other
-  const scatter = () => {
-    const cols = W < 1500 ? 3 : 6, cell = W / cols;
-    scraps.forEach((t, i) => {
-      t.setAttribute("display", i < cols * 3 ? "inline" : "none");
-      t.setAttribute("x", String((i % cols) * cell + rand(10, Math.max(11, cell - 250))));
-      t.setAttribute("y", String([0.16, 0.52, 0.9][Math.floor(i / cols) % 3] * H + rand(-12, 12)));
-    });
-  };
-  scatter();
-
-  const cone = el("path", { fill: "url(#tt-beam)", "pointer-events": "none" }, svg);
-  const spot = el("circle", { r: 95, fill: "url(#tt-spot)", "pointer-events": "none" }, svg);
   const bugEl = el("g", { style: "cursor:pointer" }, svg);
   el("circle", { r: 34, fill: "transparent" }, bugEl);
   const wings = [-1, 1].map((s) => el("ellipse", { cx: -3, cy: s * 8, rx: 8, ry: 5, fill: "#fff", opacity: 0.75 }, bugEl));
@@ -69,78 +48,142 @@ export function createChase(svg: SVGSVGElement, { still = false, onCatch }: { st
 
   const body = el("g", {}, svg) as SVGGElement;
   const tilly = new Tilly(body, { still, manual: true });
-  const torch = el("g", { "pointer-events": "none" }, svg);
-  el("rect", { x: -20, y: -8, width: 26, height: 16, rx: 5, fill: "#3a3f46" }, torch);
-  el("path", { d: "M5 -9L18 -13V13L5 9Z", fill: "#b9bec5" }, torch);
-  el("ellipse", { cx: 18, cy: 0, rx: 3.5, ry: 12, fill: "#f4ffd6" }, torch);
+  // the light at the tip of her tail, and the burst when she catches one
+  const halo = el("circle", { r: 13, fill: "#eaffb8", "pointer-events": "none" }, svg);
+  const sparks = stroke("#fbfff0", 2.2, 1);
+  const burst = stroke("#fbfff0", 4, 0);
 
-  const low = () => H * 0.5, high = () => H * 0.72, mid = () => H * 0.61;
-  const bug = { at: [W * 0.7, H * 0.66] as Point, goal: [W * 0.85, H * 0.55] as Point, angle: 0, age: 0, dash: 0, gone: 0 };
+  const bug = { at: [W * 0.72, mid()] as Point, goal: [W * 0.72, mid()] as Point, angle: 0, dash: 0, gone: 0, escapes: 2 };
   let total = 0, engaged = false, clock = 0, raf = 0, last = 0, visible = true;
-  tilly.roam([Math.min(W * 0.42, 460), H * 0.66], 0);
+  let striking = false, timer = 0.8; // waiting to pounce, or how long she has been at it
+  let trail: { p: Point; t: number }[] = [], shapes: { d: string; t: number }[] = [];
+  let flicker = 0, struck: { at: Point; t: number } | null = null;
+  tilly.roam([Math.min(W * 0.4, 460), mid()], 0);
 
-  // a new place for the bug to run to, away from her
+  const strike = () => {
+    if (striking || bug.gone > 0) return;
+    striking = true;
+    timer = 0;
+    if (engaged) play("zap");
+  };
+  const wait = (seconds: number) => { striking = false; timer = seconds; };
+  // somewhere far from her for the bug to bolt to
   const flee = () => {
     const head = tilly.ends().mouth;
-    const side = head[0] < W / 2 ? rand(0.6, 0.92) : rand(0.08, 0.4);
-    bug.goal = [W * side, rand(low(), high())];
+    const x = head[0] < W / 2 ? rand(0.66, 0.9) : rand(0.1, 0.34);
+    bug.goal = [W * x, rand(low(), high())];
+    bug.dash = 0.6;
   };
 
-  const draw = () => {
-    const { tail, aim } = tilly.ends();
-    const alive = bug.gone <= 0;
-    const to: Point = alive ? bug.at : [tail[0] + aim[0] * 300, tail[1] + 120];
-    const angle = Math.atan2(to[1] - tail[1], to[0] - tail[0]);
-    const lens: Point = [tail[0] + Math.cos(angle) * 18, tail[1] + Math.sin(angle) * 18];
-    const length = dist(lens, to) + 90, half = 0.2;
-    const edge = (a: number) => `${(lens[0] + Math.cos(a) * length).toFixed(1)} ${(lens[1] + Math.sin(a) * length).toFixed(1)}`;
-    const d = `M${lens[0].toFixed(1)} ${lens[1].toFixed(1)}L${edge(angle - half)}Q${edge(angle)} ${edge(angle + half)}Z`;
-    cone.setAttribute("d", d);
-    maskCone.setAttribute("d", d);
-    fade.setAttribute("x1", String(lens[0])); fade.setAttribute("y1", String(lens[1]));
-    fade.setAttribute("x2", String(lens[0] + Math.cos(angle) * length)); fade.setAttribute("y2", String(lens[1] + Math.sin(angle) * length));
-    for (const c of [spot, maskSpot]) { c.setAttribute("cx", String(to[0])); c.setAttribute("cy", String(to[1])); }
-    torch.setAttribute("transform", `translate(${tail[0].toFixed(1)} ${tail[1].toFixed(1)}) rotate(${((angle * 180) / Math.PI).toFixed(1)})`);
-    bugEl.setAttribute("display", alive ? "inline" : "none");
+  const drawBug = () => {
+    bugEl.setAttribute("display", bug.gone > 0 ? "none" : "inline");
     bugEl.setAttribute("transform", `translate(${bug.at[0].toFixed(1)} ${bug.at[1].toFixed(1)}) rotate(${((bug.angle * 180) / Math.PI).toFixed(0)})`);
-    wings.forEach((w, i) => w.setAttribute("ry", String(3 + Math.abs(Math.sin(clock * 38 + i)) * 3)));
+    wings.forEach((w, i) => w.setAttribute("ry", String(3 + Math.abs(Math.sin(clock * (bug.dash > 0 ? 60 : 30) + i)) * 3)));
+    const back: Point = [Math.cos(bug.angle), Math.sin(bug.angle)];
+    speedLines.setAttribute("d", bug.dash > 0 && bug.gone <= 0 ? [-9, 0, 9].map((o, i) => {
+      const from: Point = [bug.at[0] - back[0] * 18 - back[1] * o, bug.at[1] - back[1] * 18 + back[0] * o];
+      return line([from, [from[0] - back[0] * (i === 1 ? 34 : 22), from[1] - back[1] * (i === 1 ? 34 : 22)]]);
+    }).join("") : "");
+  };
+
+  const drawLightning = (dt: number) => {
+    const { tail, aim } = tilly.ends();
+    const fast = tilly.speedNow > 320;
+    trail = trail.filter((s) => clock - s.t < TRAIL);
+    shapes = shapes.filter((s) => clock - s.t < 0.15);
+    if (fast) { trail.unshift({ p: tail, t: clock }); shapes.unshift({ d: tilly.outline(), t: clock }); }
+
+    // re-drawn a few times a second, so it crackles
+    flicker -= dt;
+    if (flicker <= 0) {
+      flicker = 0.05;
+      const path = bolt(trail.map((s) => s.p), 30, 15);
+      core.setAttribute("d", line(path));
+      glow.setAttribute("d", line(path));
+      forks.setAttribute("d", path.slice(1, -1).filter((_, i) => i % 3 === 1).map((p) => {
+        const a = rand(0, Math.PI * 2), q: Point = [p[0] + Math.cos(a) * 16, p[1] + Math.sin(a) * 16];
+        return line([p, q, [q[0] + Math.cos(a + 1.1) * 12, q[1] + Math.sin(a + 1.1) * 12]]);
+      }).join(""));
+      const angle = Math.atan2(aim[1], aim[0]), reach = fast ? 26 : 13;
+      sparks.setAttribute("d", [-1.2, 0, 1.2].map((o) => {
+        const a = angle + o + rand(-0.35, 0.35);
+        const end: Point = [tail[0] + Math.cos(a) * reach, tail[1] + Math.sin(a) * reach];
+        return line(bolt([tail, end], reach / 2.2, 5));
+      }).join(""));
+    }
+    halo.setAttribute("cx", tail[0].toFixed(1));
+    halo.setAttribute("cy", tail[1].toFixed(1));
+    halo.setAttribute("opacity", (fast ? 0.5 : 0.16 + Math.random() * 0.1).toFixed(2));
+    ghosts.forEach((g, i) => g.setAttribute("d", shapes[(i + 1) * 2]?.d ?? ""));
+    if (trail.length < 2) [core, glow, forks].forEach((p) => p.setAttribute("d", ""));
+
+    if (struck) {
+      struck.t += dt;
+      const u = struck.t / 0.4;
+      if (u >= 1) { struck = null; burst.setAttribute("opacity", "0"); }
+      else {
+        const [x, y] = struck.at;
+        burst.setAttribute("opacity", (1 - u).toFixed(2));
+        burst.setAttribute("d", Array.from({ length: 9 }, (_, i) => {
+          const a = (i / 9) * Math.PI * 2, from = 18 + u * 40;
+          return line(bolt([[x + Math.cos(a) * from, y + Math.sin(a) * from], [x + Math.cos(a) * (from + 30), y + Math.sin(a) * (from + 30)]], 12, 6));
+        }).join(""));
+      }
+    }
   };
 
   const step = (dt: number) => {
     clock += dt;
+    const head = tilly.ends().mouth;
     if (bug.gone > 0) {
       bug.gone -= dt;
       tilly.follow(null);
       if (bug.gone <= 0) {
         // the next one scuttles in from the far side
-        bug.at = [tilly.ends().mouth[0] < W / 2 ? W + 30 : -30, rand(low(), high())];
-        bug.age = 0;
+        bug.at = [head[0] < W / 2 ? W + 30 : -30, rand(low(), high())];
+        bug.escapes = Math.random() < 0.5 ? 1 : 2;
         flee();
+        wait(0.7);
       }
     } else {
-      bug.age += dt;
       bug.dash = Math.max(0, bug.dash - dt);
-      const head = tilly.ends().mouth;
-      const tired = bug.age > 7;
       const gap = dist(bug.at, head);
-      if (!tired && (gap < 120 || dist(bug.at, bug.goal) < 12)) { if (gap < 120) bug.dash = 0.6; flee(); }
-      const speed = bug.dash > 0 ? 430 : tired ? 40 : 120;
       const dx = bug.goal[0] - bug.at[0], dy = bug.goal[1] - bug.at[1], left = Math.hypot(dx, dy);
       if (left > 2) {
-        const move = Math.min(left, speed * dt);
-        bug.angle = Math.atan2(dy, dx) + Math.sin(clock * 17) * 0.25;
+        const move = Math.min(left, (bug.dash > 0 ? 900 : 55) * dt);
+        bug.angle = Math.atan2(dy, dx) + Math.sin(clock * 19) * 0.22;
         bug.at = [bug.at[0] + (dx / left) * move, bug.at[1] + (dy / left) * move];
+      } else if (bug.dash <= 0) {
+        // pottering about until something happens
+        bug.goal = [Math.max(W * 0.06, Math.min(W * 0.94, bug.at[0] + rand(-90, 90))), rand(low(), high())];
       }
-      tilly.follow(bug.at, mid());
-      if (gap < 48 && bug.at[0] > 0 && bug.at[0] < W) {
-        tilly.snap(bug.at);
-        bug.gone = 1.6;
-        onCatch?.(++total);
-        if (engaged) play("snap");
+
+      if (striking) {
+        timer += dt;
+        tilly.follow(bug.at, DASH, mid());
+        if (gap < 190 && bug.escapes > 0 && bug.dash <= 0) {
+          // it sees her coming and is gone
+          bug.escapes--;
+          flee();
+        } else if (gap < 62 && bug.at[0] > 0 && bug.at[0] < W) {
+          tilly.snap(bug.at);
+          struck = { at: bug.at, t: 0 };
+          bug.gone = 1.2;
+          wait(1.2);
+          onCatch?.(++total);
+          if (engaged) play("snap");
+        }
+        // she overshot or lost it: stop and take aim again
+        if (striking && timer > 0.7 && (bug.dash > 0.25 || timer > 2)) wait(rand(0.45, 0.9));
+      } else {
+        tilly.follow(bug.at, 0, mid());
+        timer -= dt;
+        if (timer <= 0 && bug.at[0] > 20 && bug.at[0] < W - 20) strike();
       }
     }
     tilly.update(dt);
-    draw();
+    drawBug();
+    drawLightning(dt);
   };
 
   const tick = (now: number) => {
@@ -153,19 +196,36 @@ export function createChase(svg: SVGSVGElement, { still = false, onCatch }: { st
     cancelAnimationFrame(raf);
     if (on && !still) { last = performance.now(); raf = requestAnimationFrame(tick); }
   };
+  // reduced motion: one picture, with a bolt behind her
+  const pose = () => {
+    const { tail } = tilly.ends();
+    const path = line(bolt([tail, [tail[0] - 190, tail[1]]], 30, 15, () => 0.8));
+    core.setAttribute("d", path);
+    glow.setAttribute("d", path);
+    halo.setAttribute("cx", String(tail[0])); halo.setAttribute("cy", String(tail[1])); halo.setAttribute("opacity", "0.3");
+    drawBug();
+  };
 
-  const help = () => { engaged = true; bug.age = 99; bug.dash = 0; bug.goal = bug.at; };
+  const help = () => { engaged = true; bug.escapes = 0; strike(); };
 
   const onDown = (e: PointerEvent) => {
     engaged = true;
-    const p = tilly.toStage([e.clientX, e.clientY]);
-    if (bugEl.contains(e.target as Node)) { bug.dash = 0.7; bug.age = Math.max(0, bug.age - 2); flee(); play("blip"); }
-    else if (body.contains(e.target as Node)) { tilly.cheer(); play("chirp"); }
-    else if (p && bug.gone <= 0 && bug.age <= 7) { bug.goal = [p[0], Math.min(high(), Math.max(low(), p[1]))]; play("blip"); }
+    if (still) return;
+    const target = e.target as Node;
+    if (body.contains(target)) { tilly.cheer(); play("chirp"); return; }
+    if (bug.gone > 0) return;
+    if (bugEl.contains(target)) flee();
+    else {
+      const p = tilly.toStage([e.clientX, e.clientY]);
+      if (!p) return;
+      bug.goal = [p[0], Math.min(high(), Math.max(low(), p[1]))];
+      bug.dash = 0.6;
+    }
+    strike();
   };
   svg.addEventListener("pointerdown", onDown);
 
-  const onResize = () => { size(); scatter(); if (still) draw(); };
+  const onResize = () => { size(); if (still) pose(); };
   addEventListener("resize", onResize);
 
   const watcher = new IntersectionObserver(([entry]) => {
@@ -175,7 +235,7 @@ export function createChase(svg: SVGSVGElement, { still = false, onCatch }: { st
   });
   watcher.observe(svg);
 
-  draw();
+  if (still) pose(); else step(0);
   run(true);
 
   return {

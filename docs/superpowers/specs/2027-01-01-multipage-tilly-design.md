@@ -76,17 +76,21 @@ project type chosen. Any added wording is a draft for the team and states no new
 
 ## Footer chase
 
-A dark strip across the footer. Tilly crawls after a bug. Her tail curls up and forward with a
-torch at the tip; the beam follows the bug and shows faint scraps of code hidden in the dark.
-Clicking the bug makes it dash. When Tilly gets close enough she snaps it up with her tongue,
-looks pleased, a counter goes up and another bug arrives. It only runs while on screen. With
-reduced motion it is a still picture. It does not trap clicks or scrolling on the footer links.
+Corrected by the user on 2027-01-01: the idea is a fleeing bug and a gecko that chases it like
+lightning, not a torch.
+
+A dark strip across the footer. Tilly takes aim, then strikes after a bug at full speed with a
+lightning bolt crackling off her tail and faint afterimages behind her. The bug panics and zips
+away once or twice before she gets it; she snaps it up in a burst of sparks, a counter goes up
+and another bug arrives. Clicking the bug or the dark sends it running and sets her off. It only
+runs while on screen. With reduced motion it is a still picture. No full-strip flashing.
 
 ## Sounds
 
-Made in the browser (no audio files): a gecko chirp when clicked, a tongue snap on a catch, a
-soft blip when she changes shape. Nothing sounds before the visitor clicks; chase sounds start
-only after they click in the strip. A header button mutes, and the choice is remembered.
+Made in the browser (no audio files): a crackling zap when she takes off, a gecko chirp when
+clicked, a tongue snap on a catch, a soft blip when she changes shape. Nothing sounds before the
+visitor clicks; chase sounds start only after they click in the strip. A header button mutes,
+and the choice is remembered.
 
 ## Quality
 

@@ -2,7 +2,7 @@
 // jitter and always settles exactly into the pose at the end of that path.
 // Feet stay planted until the body leaves them behind, then step in diagonal pairs.
 import { SHAPES, type ShapeName } from "./shapes";
-import { turnToward, angleBetween, latchTurn, curlTail } from "./chase-math";
+import { turnToward, angleBetween, latchTurn } from "./chase-math";
 
 export type Pose = "logo" | "look" | "hunt";
 type Point = [number, number];
@@ -123,7 +123,7 @@ export class Tilly {
   private still: boolean;
   private time = 0;
   private lean = 0;
-  private drive: { at: Point; heading: number; want: Point | null; speed: number; side: number; mid: number; turn: number } | null = null;
+  private drive: { at: Point; heading: number; want: Point | null; speed: number; pace: number; mid: number; turn: number } | null = null;
   private lick: { t: number; to: Point } | null = null;
   private happy = 0;
   private blinkIn = 2.2;
@@ -181,7 +181,7 @@ export class Tilly {
     if (!still && !manual) this.raf = requestAnimationFrame(tick);
   }
 
-  // Crawl freely instead of holding a pose, tail curled forward over her back.
+  // Crawl freely instead of holding a pose.
   roam(at_: Point, heading: number) {
     const count = Math.ceil(BODY / 3) + 4;
     const back = Array.from({ length: count }, (_, i): Point => {
@@ -189,18 +189,25 @@ export class Tilly {
       return [at_[0] - Math.cos(heading) * d, at_[1] - Math.sin(heading) * d];
     });
     this.path = new Path(back); this.head = this.path.length;
-    this.drive = { at: at_, heading, want: null, speed: 0, side: Math.cos(heading) < 0 ? -1 : 1, mid: at_[1], turn: 0 };
+    this.drive = { at: at_, heading, want: null, speed: 0, pace: 0, mid: at_[1], turn: 0 };
     this.travel = null; this.shape = null; this.from = null; this.morphT = 1;
     this.legs.forEach((l) => { l.foot = null; l.step = null; });
     this.update(0);
   }
 
-  // Where to crawl to while roaming (null to stop), and the height to turn back towards.
-  follow(target: Point | null, mid?: number) {
+  // What to watch while roaming and how fast to go for it (0 stays put), plus the
+  // height to turn back towards.
+  follow(target: Point | null, pace = 0, mid?: number) {
     if (!this.drive) return;
     this.drive.want = target;
+    this.drive.pace = pace;
     if (mid !== undefined) this.drive.mid = mid;
   }
+
+  get speedNow() { return this.drive?.speed ?? 0; }
+
+  // Her silhouette as drawn this frame.
+  outline() { return this.body.getAttribute('d') ?? ''; }
 
   // Flick the tongue out to a point and look pleased.
   snap(to: Point) { this.lick = { t: 0, to }; }
@@ -215,26 +222,26 @@ export class Tilly {
     const d = this.drive!;
     const dist = d.want ? len(sub(d.want, d.at)) : 0;
     let sharp = 0;
-    if (d.want) {
+    if (d.want && d.pace) {
       const desired = Math.atan2(d.want[1] - d.at[1], d.want[0] - d.at[0]);
       const diff = angleBetween(d.heading, desired);
       sharp = Math.abs(diff) / Math.PI;
       // about-turns go towards the middle, so she never swings out of the strip
       const inward = (Math.cos(d.heading) < 0 ? 1 : -1) * (d.at[1] > d.mid ? 1 : -1);
       d.turn = latchTurn(d.turn, diff, inward);
-      d.heading = turnToward(d.heading, desired, 4.2 * dt, d.turn);
+      // the faster she goes the faster she turns, so the turn stays tight
+      d.heading = turnToward(d.heading, desired, Math.max(4.2, d.speed / 45) * dt, d.turn);
     }
     // she slows down to turn, which keeps the turn tight
-    const pace = clamp(dist * 2.2, 40, 250) * (1 - 0.55 * sharp);
-    d.speed += ((d.want ? pace : 0) - d.speed) * Math.min(1, dt * 6);
+    const dash = d.pace > 400;
+    const goal = d.want && d.pace ? Math.min(d.pace, Math.max(40, dist * (dash ? 9 : 2.2))) * (1 - 0.6 * sharp) : 0;
+    d.speed += (goal - d.speed) * Math.min(1, dt * (dash ? 16 : 7));
     if (d.speed > 2) {
       d.at = add(d.at, [Math.cos(d.heading), Math.sin(d.heading)], d.speed * dt);
       this.path.extend(d.at, BODY + 40);
       this.head = this.path.length;
     }
     this.speed = d.speed;
-    // the curl swings to the other side when she turns round
-    d.side += ((Math.cos(d.heading) < 0 ? -1 : 1) - d.side) * Math.min(1, dt * 4);
   }
 
   build() {
@@ -404,7 +411,7 @@ export class Tilly {
       off += this.lean * 10 * smooth(clamp((0.24 - u) / 0.24)) * idle;
       pts.push(add(p, n, off));
     }
-    return this.drive ? curlTail(pts, 0.55, this.drive.side * Math.PI * 1.05) : pts;
+    return pts;
   }
 
   toStage(p: Point): Point | null {

@@ -22,16 +22,22 @@ export function latchTurn(latched: number, diff: number, inward: number): number
   return latched || (Math.abs(diff) > 2.2 ? inward : 0);
 }
 
-// Bend the tail of a spine (points run snout to tip) into a curl. The bend starts
-// `from` of the way down and reaches `turn` radians at the tip. Segment lengths are kept.
-export function curlTail(spine: Point[], from: number, turn: number): Point[] {
-  const last = spine.length - 1, start = Math.round(from * last);
-  const out = spine.slice(0, start + 1);
-  for (let i = start + 1; i <= last; i++) {
-    const dx = spine[i][0] - spine[i - 1][0], dy = spine[i][1] - spine[i - 1][1];
-    const angle = Math.atan2(dy, dx) + (turn * (i - start)) / (last - start);
-    const length = Math.hypot(dx, dy), prev = out[i - 1];
-    out.push([prev[0] + Math.cos(angle) * length, prev[1] + Math.sin(angle) * length]);
+// A lightning bolt along a path: a kink about every `spacing` units, alternating sides,
+// each up to `width` off the path. Both ends stay put.
+export function bolt(path: Point[], spacing: number, width: number, random: () => number = Math.random): Point[] {
+  if (path.length < 2) return path;
+  const out: Point[] = [path[0]];
+  let along = 0, side = 1, next = spacing;
+  for (let i = 1; i < path.length; i++) {
+    const [ax, ay] = path[i - 1], dx = path[i][0] - ax, dy = path[i][1] - ay, length = Math.hypot(dx, dy);
+    while (length && next <= along + length - spacing / 2) {
+      const u = (next - along) / length, off = side * width * (0.4 + 0.6 * random());
+      out.push([ax + dx * u - (dy / length) * off, ay + dy * u + (dx / length) * off]);
+      side = -side;
+      next += spacing;
+    }
+    along += length;
   }
+  out.push(path[path.length - 1]);
   return out;
 }
