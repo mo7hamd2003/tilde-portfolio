@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bolt, tilde, crawl, nextRunIn } from "../src/components/tilly/chase-math.ts";
+import { tilde, crawl, nextRunIn } from "../src/components/tilly/chase-math.ts";
 import { canPlay } from "../src/components/tilly/sound.ts";
 
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
@@ -9,26 +9,6 @@ test("stays silent when muted or before the visitor has clicked", () => {
   assert.equal(canPlay({ muted: false, unlocked: true }), true);
   assert.equal(canPlay({ muted: true, unlocked: true }), false);
   assert.equal(canPlay({ muted: false, unlocked: false }), false);
-});
-
-const distanceFromAxis = (pts: [number, number][]) => pts.map((p) => Math.abs(p[1]));
-
-test("a bolt starts and ends where the path does", () => {
-  const out = bolt([[0, 0], [100, 0]], 20, 8, () => 1);
-  assert.deepEqual(out[0], [0, 0]);
-  assert.deepEqual(out[out.length - 1], [100, 0]);
-});
-
-test("a bolt zig-zags from side to side, no wider than asked", () => {
-  const out = bolt([[0, 0], [100, 0]], 20, 8, () => 1);
-  assert.equal(out.length, 6); // a kink every 20 units
-  assert.ok(Math.max(...distanceFromAxis(out)) <= 8 + 1e-9);
-  assert.ok(out[1][1] * out[2][1] < 0, "neighbouring kinks are on the same side");
-});
-
-test("a path too short to kink is left alone", () => {
-  assert.deepEqual(bolt([[0, 0], [5, 0]], 20, 8, () => 1), [[0, 0], [5, 0]]);
-  assert.deepEqual(bolt([[3, 3]], 20, 8, () => 1), [[3, 3]]);
 });
 
 test("her crawling body is a tilde: snout and tail tip on the line, one hump each side", () => {

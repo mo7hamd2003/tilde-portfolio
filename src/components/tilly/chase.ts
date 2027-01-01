@@ -1,11 +1,10 @@
-// The footer gag. Now and then a bug scurries along the footer and Tilly shoots after it
-// like lightning. The rest of the time the strip is empty.
+// The footer gag. Now and then a bug scurries along the footer and Tilly darts after it.
+// The rest of the time the strip is empty.
 import { Tilly } from "./engine";
 import { play } from "./sound";
-import { bolt, nextRunIn, type Point } from "./chase-math";
+import { nextRunIn, type Point } from "./chase-math";
 
 const NS = "http://www.w3.org/2000/svg";
-const TRAIL = 0.22; // how long the lightning behind her lasts, seconds
 const FIRST = 1.2; // seconds after the strip first comes into view
 
 function el(tag: string, attrs: Record<string, string | number>, parent: Element) {
@@ -15,11 +14,8 @@ function el(tag: string, attrs: Record<string, string | number>, parent: Element
   return e;
 }
 
-const dist = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
-const line = (pts: Point[]) => (pts.length < 2 ? "" : "M" + pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("L"));
-
-export type Chase = { run(): void; setBolt(on: boolean): void; destroy(): void };
+export type Chase = { run(): void; destroy(): void };
 
 // One visit: the bug runs in, she follows, catches it (or not), and leaves by the far side.
 type Visit = { dir: 1 | -1; age: number; bug: Point; speed: number; state: "hunt" | "pause" | "leave"; caught: boolean; slips: boolean; wait: number; loud: boolean };
@@ -37,9 +33,8 @@ export function createChase(svg: SVGSVGElement, { still = false }: { still?: boo
   svg.textContent = "";
   const stroke = (color: string, width: number, opacity: number) =>
     el("path", { fill: "none", stroke: color, "stroke-width": width, opacity, "stroke-linecap": "round", "stroke-linejoin": "round", "pointer-events": "none" }, svg);
-  // behind her: afterimages, then the bolt
+  // behind her: afterimages
   const ghosts = [0.2, 0.12, 0.06].map((o) => el("path", { fill: "#9fe02c", opacity: o, "pointer-events": "none" }, svg));
-  const glow = stroke("#9fe02c", 30, 0.3), core = stroke("#fbfff0", 7, 1);
 
   const bugEl = el("g", {}, svg);
   const wings = [-1, 1].map((s) => el("ellipse", { cx: -3, cy: s * 8, rx: 8, ry: 5, fill: "#fff", opacity: 0.75 }, bugEl));
@@ -52,16 +47,16 @@ export function createChase(svg: SVGSVGElement, { still = false }: { still?: boo
   const burst = stroke("#fbfff0", 8, 0);
 
   let visit: Visit | null = null, countdown = FIRST, dir: 1 | -1 = 1;
-  let clock = 0, raf = 0, last = 0, visible = false, boltOn = true, flicker = 0;
-  let trail: { p: Point; t: number }[] = [], shapes: { d: string; t: number }[] = [];
+  let clock = 0, raf = 0, last = 0, visible = false;
+  let shapes: { d: string; t: number }[] = [];
   let struck: { at: Point; t: number } | null = null;
 
   const speed = () => Math.max(850, W * 0.34); // fast, but slow enough to see her ripple
   const hide = () => {
     body.setAttribute("display", "none");
     bugEl.setAttribute("display", "none");
-    [core, glow, ...ghosts].forEach((p) => p.setAttribute("d", ""));
-    trail = []; shapes = [];
+    ghosts.forEach((g) => g.setAttribute("d", ""));
+    shapes = [];
   };
 
   const start = (from: 1 | -1, loud: boolean) => {
@@ -78,21 +73,9 @@ export function createChase(svg: SVGSVGElement, { still = false }: { still?: boo
     wings.forEach((w, i) => w.setAttribute("ry", String(3 + Math.abs(Math.sin(clock * 55 + i)) * 3)));
   };
 
-  const drawLightning = (dt: number) => {
-    const { tail } = tilly.ends();
-    trail = trail.filter((s) => clock - s.t < TRAIL);
+  const drawGhosts = () => {
     shapes = shapes.filter((s) => clock - s.t < 0.12);
-    if (tilly.speedNow > 500) { trail.unshift({ p: tail, t: clock }); shapes.unshift({ d: tilly.outline(), t: clock }); }
-
-    // re-drawn a few times a second, so it crackles
-    flicker -= dt;
-    if (flicker <= 0 || trail.length < 2) {
-      flicker = 0.05;
-      // it starts a little way off, so her tail stays her own
-      const path = line(boltOn ? bolt(trail.map((s) => s.p).filter((p) => dist(p, tail) > 70), 55, 24) : []);
-      core.setAttribute("d", path);
-      glow.setAttribute("d", path);
-    }
+    if (tilly.speedNow > 500) shapes.unshift({ d: tilly.outline(), t: clock });
     ghosts.forEach((g, i) => g.setAttribute("d", shapes[(i + 1) * 2]?.d ?? ""));
   };
 
@@ -105,7 +88,8 @@ export function createChase(svg: SVGSVGElement, { still = false }: { still?: boo
     burst.setAttribute("opacity", (1 - u).toFixed(2));
     burst.setAttribute("d", Array.from({ length: 8 }, (_, i) => {
       const a = (i / 8) * Math.PI * 2, from = 30 + u * 60;
-      return line(bolt([[x + Math.cos(a) * from, y + Math.sin(a) * from], [x + Math.cos(a) * (from + 44), y + Math.sin(a) * (from + 44)]], 18, 9));
+      const ray = (r: number) => `${(x + Math.cos(a) * r).toFixed(1)} ${(y + Math.sin(a) * r).toFixed(1)}`;
+      return `M${ray(from)}L${ray(from + 34)}`;
     }).join(""));
   };
 
@@ -119,7 +103,7 @@ export function createChase(svg: SVGSVGElement, { still = false }: { still?: boo
       // the bug gets a head start
       if (v.age < 0.55) tilly.sprint(0, v.bug);
       else {
-        if (v.age - dt < 0.55 && v.loud) play("zap");
+        if (v.age - dt < 0.55 && v.loud) play("dash");
         tilly.sprint(speed(), v.bug);
         const onStage = v.bug[0] > W * 0.12 && v.bug[0] < W * 0.88;
         if (v.slips && ahead < 260 && onStage) { v.speed = speed() * 1.15; v.state = "leave"; }
@@ -143,7 +127,7 @@ export function createChase(svg: SVGSVGElement, { still = false }: { still?: boo
     if (v.state === "hunt" && v.age < 0.55) body.setAttribute("display", "none");
     else body.removeAttribute("display");
     drawBug(v);
-    drawLightning(dt);
+    drawGhosts();
 
     // gone once her tail is past the far edge (or, whatever happens, after a while)
     const out = v.dir > 0 ? tail[0] > W + 60 : tail[0] < -60;
@@ -217,7 +201,6 @@ export function createChase(svg: SVGSVGElement, { still = false }: { still?: boo
 
   return {
     run: () => call(dir > 0 ? -1 : 1),
-    setBolt(on: boolean) { boltOn = on; },
     destroy() {
       run(false);
       watcher.disconnect();

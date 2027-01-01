@@ -76,11 +76,11 @@ project type chosen. Any added wording is a draft for the team and states no new
 
 ## Footer chase
 
-Corrected by the user on 2027-01-01: a bug that flees and a gecko that chases it like
-lightning; her shape as in the intro; an occasional gimmick, not a permanent animation; small.
+Corrected by the user on 2027-01-01: a bug that flees and a gecko that chases it fast (no
+lightning trail); her shape as in the intro; an occasional gimmick, not a permanent animation; small.
 
 A slim strip at the top of the footer, empty most of the time. About every 20 seconds while it
-is on screen, a bug scurries across and Tilly shoots after it with lightning behind her. Usually
+is on screen, a bug scurries across and Tilly darts after it, her body rippling. Usually
 she snaps it up, looks pleased for a moment and runs off; sometimes it gets away. She runs
 straight, from alternate sides, and never turns: her body folds over itself in a tight turn.
 Clicking the strip calls her over; clicking her gets a chirp. With reduced motion she just sits
@@ -88,7 +88,7 @@ there. No counter, no full-strip flashing.
 
 ## Sounds
 
-Made in the browser (no audio files): a crackling zap when she takes off, a gecko chirp when
+Made in the browser (no audio files): a quick whoosh when she takes off, a gecko chirp when
 clicked, a tongue snap on a catch, a soft blip when she changes shape. Nothing sounds before the
 visitor clicks, and visits that happen by themselves are silent. A header button mutes, and the
 choice is remembered.

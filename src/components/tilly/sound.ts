@@ -1,6 +1,6 @@
 // Tilly's noises, made on the spot with Web Audio, so there are no files to load.
 // Nothing sounds until the visitor has clicked or pressed a key.
-export type Sound = "chirp" | "snap" | "blip" | "zap";
+export type Sound = "chirp" | "snap" | "blip" | "dash";
 
 const KEY = "tt-muted";
 let ctx: AudioContext | null = null;
@@ -51,19 +51,19 @@ function tone(at: number, from: number, to: number, length: number, volume: numb
   osc.stop(t + length + 0.02);
 }
 
-// A burst of hiss that drops in pitch, like a spark.
-function crackle(length: number, from: number, to: number, volume: number) {
+// A breath of noise sweeping past.
+function whoosh(length: number, from: number, to: number, volume: number) {
   const c = ctx!, t = c.currentTime;
   const buffer = c.createBuffer(1, Math.ceil(c.sampleRate * length), c.sampleRate);
   const data = buffer.getChannelData(0);
-  // sparse pops rather than smooth noise
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() < 0.35 ? Math.random() * 2 - 1 : 0;
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   const source = c.createBufferSource(), filter = c.createBiquadFilter(), gain = c.createGain();
   source.buffer = buffer;
   filter.type = "bandpass";
   filter.frequency.setValueAtTime(from, t);
   filter.frequency.exponentialRampToValueAtTime(to, t + length);
-  gain.gain.setValueAtTime(volume, t);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(volume, t + length * 0.35);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
   source.connect(filter).connect(gain).connect(c.destination);
   source.start(t);
@@ -71,10 +71,7 @@ function crackle(length: number, from: number, to: number, volume: number) {
 
 const SOUNDS: Record<Sound, () => void> = {
   // she takes off
-  zap: () => {
-    crackle(0.22, 5200, 900, 0.22);
-    tone(0, 1700, 90, 0.12, 0.06, "sawtooth");
-  },
+  dash: () => whoosh(0.28, 500, 2600, 0.14),
   // house geckos call "chk, chk, chk"
   chirp: () => [0, 0.11, 0.22].forEach((at, i) => tone(at, 2300 - i * 140, 1300 - i * 80, 0.055, 0.09, "triangle")),
   // tongue out, then a pleased little rise
