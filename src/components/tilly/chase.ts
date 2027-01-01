@@ -18,7 +18,7 @@ const dist = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const line = (pts: Point[]) => (pts.length < 2 ? "" : "M" + pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("L"));
 
-export type Chase = { help(): void; destroy(): void };
+export type Chase = { help(): void; setBolt(on: boolean): void; destroy(): void };
 
 export function createChase(svg: SVGSVGElement, { still = false, onCatch }: { still?: boolean; onCatch?: (total: number) => void } = {}): Chase {
   let W = 1000, H = 340;
@@ -48,16 +48,14 @@ export function createChase(svg: SVGSVGElement, { still = false, onCatch }: { st
 
   const body = el("g", {}, svg) as SVGGElement;
   const tilly = new Tilly(body, { still, manual: true });
-  // the light at the tip of her tail, and the burst when she catches one
-  const halo = el("circle", { r: 13, fill: "#eaffb8", "pointer-events": "none" }, svg);
-  const sparks = stroke("#fbfff0", 2.2, 1);
+  // the sparks when she catches one
   const burst = stroke("#fbfff0", 4, 0);
 
   const bug = { at: [W * 0.72, mid()] as Point, goal: [W * 0.72, mid()] as Point, angle: 0, dash: 0, gone: 0, escapes: 2 };
   let total = 0, engaged = false, clock = 0, raf = 0, last = 0, visible = true;
   let striking = false, timer = 0.8; // waiting to pounce, or how long she has been at it
   let trail: { p: Point; t: number }[] = [], shapes: { d: string; t: number }[] = [];
-  let flicker = 0, struck: { at: Point; t: number } | null = null;
+  let flicker = 0, struck: { at: Point; t: number } | null = null, boltOn = true;
   // a still picture needs room for the whole bolt behind her
   tilly.roam([still ? W * 0.62 : Math.min(W * 0.4, 460), mid()], 0);
   if (still) bug.at = [W * 0.85, mid()];
@@ -89,7 +87,7 @@ export function createChase(svg: SVGSVGElement, { still = false, onCatch }: { st
   };
 
   const drawLightning = (dt: number) => {
-    const { tail, aim } = tilly.ends();
+    const { tail } = tilly.ends();
     const fast = tilly.speedNow > 320;
     trail = trail.filter((s) => clock - s.t < TRAIL);
     shapes = shapes.filter((s) => clock - s.t < 0.15);
@@ -99,23 +97,15 @@ export function createChase(svg: SVGSVGElement, { still = false, onCatch }: { st
     flicker -= dt;
     if (flicker <= 0) {
       flicker = 0.05;
-      const path = bolt(trail.map((s) => s.p), 30, 15);
+      // it starts a little way off, so her tail stays her own
+      const path = boltOn ? bolt(trail.map((s) => s.p).filter((p) => dist(p, tail) > 55), 30, 15) : [];
       core.setAttribute("d", line(path));
       glow.setAttribute("d", line(path));
       forks.setAttribute("d", path.slice(1, -1).filter((_, i) => i % 3 === 1).map((p) => {
         const a = rand(0, Math.PI * 2), q: Point = [p[0] + Math.cos(a) * 16, p[1] + Math.sin(a) * 16];
         return line([p, q, [q[0] + Math.cos(a + 1.1) * 12, q[1] + Math.sin(a + 1.1) * 12]]);
       }).join(""));
-      const angle = Math.atan2(aim[1], aim[0]), reach = fast ? 26 : 13;
-      sparks.setAttribute("d", [-1.2, 0, 1.2].map((o) => {
-        const a = angle + o + rand(-0.35, 0.35);
-        const end: Point = [tail[0] + Math.cos(a) * reach, tail[1] + Math.sin(a) * reach];
-        return line(bolt([tail, end], reach / 2.2, 5));
-      }).join(""));
     }
-    halo.setAttribute("cx", tail[0].toFixed(1));
-    halo.setAttribute("cy", tail[1].toFixed(1));
-    halo.setAttribute("opacity", (fast ? 0.5 : 0.16 + Math.random() * 0.1).toFixed(2));
     ghosts.forEach((g, i) => g.setAttribute("d", shapes[(i + 1) * 2]?.d ?? ""));
     if (trail.length < 2) [core, glow, forks].forEach((p) => p.setAttribute("d", ""));
 
@@ -201,10 +191,9 @@ export function createChase(svg: SVGSVGElement, { still = false, onCatch }: { st
   // reduced motion: one picture, with a bolt behind her
   const pose = () => {
     const { tail } = tilly.ends();
-    const path = line(bolt([tail, [tail[0] - 190, tail[1]]], 30, 15, () => 0.8));
+    const path = boltOn ? line(bolt([[tail[0] - 55, tail[1]], [tail[0] - 245, tail[1]]], 30, 15, () => 0.8)) : "";
     core.setAttribute("d", path);
     glow.setAttribute("d", path);
-    halo.setAttribute("cx", String(tail[0])); halo.setAttribute("cy", String(tail[1])); halo.setAttribute("opacity", "0.3");
     drawBug();
   };
 
@@ -242,6 +231,7 @@ export function createChase(svg: SVGSVGElement, { still = false, onCatch }: { st
 
   return {
     help,
+    setBolt(on: boolean) { boltOn = on; if (still) pose(); },
     destroy() {
       run(false);
       watcher.disconnect();

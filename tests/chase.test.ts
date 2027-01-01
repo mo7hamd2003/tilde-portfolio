@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { turnToward, latchTurn, bolt } from "../src/components/tilly/chase-math.ts";
+import { turnToward, latchTurn, bolt, tilde } from "../src/components/tilly/chase-math.ts";
 import { canPlay } from "../src/components/tilly/sound.ts";
 
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
@@ -54,4 +54,10 @@ test("a bolt zig-zags from side to side, no wider than asked", () => {
 test("a path too short to kink is left alone", () => {
   assert.deepEqual(bolt([[0, 0], [5, 0]], 20, 8, () => 1), [[0, 0], [5, 0]]);
   assert.deepEqual(bolt([[3, 3]], 20, 8, () => 1), [[3, 3]]);
+});
+
+test("her crawling body is a tilde: snout and tail tip on the line, one hump each side", () => {
+  close(tilde(0), 0); // snout
+  close(tilde(1), 0); // tail tip
+  assert.ok(tilde(0.75) > 0.9 && tilde(0.25) < -0.9, "tail and front do not bend opposite ways");
 });

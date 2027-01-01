@@ -22,6 +22,10 @@ export function latchTurn(latched: number, diff: number, inward: number): number
   return latched || (Math.abs(diff) > 2.2 ? inward : 0);
 }
 
+// How far off her line of travel the body sits, `u` of the way from snout to tail tip
+// (-1 to 1): the same tilde she rests in.
+export const tilde = (u: number) => Math.sin(TAU * (1 - u));
+
 // A lightning bolt along a path: a kink about every `spacing` units, alternating sides,
 // each up to `width` off the path. Both ends stay put.
 export function bolt(path: Point[], spacing: number, width: number, random: () => number = Math.random): Point[] {

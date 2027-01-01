@@ -2,7 +2,7 @@
 // jitter and always settles exactly into the pose at the end of that path.
 // Feet stay planted until the body leaves them behind, then step in diagonal pairs.
 import { SHAPES, type ShapeName } from "./shapes";
-import { turnToward, angleBetween, latchTurn } from "./chase-math";
+import { turnToward, angleBetween, latchTurn, tilde } from "./chase-math";
 
 export type Pose = "logo" | "look" | "hunt";
 type Point = [number, number];
@@ -123,7 +123,7 @@ export class Tilly {
   private still: boolean;
   private time = 0;
   private lean = 0;
-  private drive: { at: Point; heading: number; want: Point | null; speed: number; pace: number; mid: number; turn: number } | null = null;
+  private drive: { at: Point; heading: number; want: Point | null; speed: number; pace: number; mid: number; turn: number; side: number } | null = null;
   private lick: { t: number; to: Point } | null = null;
   private happy = 0;
   private blinkIn = 2.2;
@@ -189,7 +189,7 @@ export class Tilly {
       return [at_[0] - Math.cos(heading) * d, at_[1] - Math.sin(heading) * d];
     });
     this.path = new Path(back); this.head = this.path.length;
-    this.drive = { at: at_, heading, want: null, speed: 0, pace: 0, mid: at_[1], turn: 0 };
+    this.drive = { at: at_, heading, want: null, speed: 0, pace: 0, mid: at_[1], turn: 0, side: Math.cos(heading) < 0 ? -1 : 1 };
     this.travel = null; this.shape = null; this.from = null; this.morphT = 1;
     this.legs.forEach((l) => { l.foot = null; l.step = null; });
     this.update(0);
@@ -242,6 +242,8 @@ export class Tilly {
       this.head = this.path.length;
     }
     this.speed = d.speed;
+    // the tilde mirrors smoothly when she turns round
+    d.side += ((Math.cos(d.heading) < 0 ? -1 : 1) - d.side) * Math.min(1, dt * 6);
   }
 
   build() {
@@ -402,11 +404,13 @@ export class Tilly {
   private spine(): Point[] {
     const pts: Point[] = [], speed = clamp(this.speed / 520), idle = 1 - clamp(this.speed / 160);
     for (let i = 0; i <= N; i++) {
-      const u = i / N, d = this.head - u * BODY;
+      // crawling freely, the tilde takes up some of her length
+      const u = i / N, d = this.head - u * BODY * (this.drive ? 0.8 : 1);
       const p = this.path.at(d);
       const t = norm(sub(this.path.at(d + 4), this.path.at(d - 4)));
       const n: Point = [-t[1], t[0]];
-      let off = Math.sin(d * 0.042) * 13 * speed * smooth(clamp(u * 1.7 + 0.1));
+      let off = Math.sin(d * 0.042) * (this.drive ? 5 : 13) * speed * smooth(clamp(u * 1.7 + 0.1));
+      if (this.drive) off -= this.drive.side * 49 * tilde(u);
       if (!this.still) off += Math.sin(this.time * 2.1 - u * 3.6) * 7 * smooth(clamp((u - 0.56) / 0.44)) * idle;
       off += this.lean * 10 * smooth(clamp((0.24 - u) / 0.24)) * idle;
       pts.push(add(p, n, off));
