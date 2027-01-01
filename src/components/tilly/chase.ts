@@ -58,7 +58,9 @@ export function createChase(svg: SVGSVGElement, { still = false, onCatch }: { st
   let striking = false, timer = 0.8; // waiting to pounce, or how long she has been at it
   let trail: { p: Point; t: number }[] = [], shapes: { d: string; t: number }[] = [];
   let flicker = 0, struck: { at: Point; t: number } | null = null;
-  tilly.roam([Math.min(W * 0.4, 460), mid()], 0);
+  // a still picture needs room for the whole bolt behind her
+  tilly.roam([still ? W * 0.62 : Math.min(W * 0.4, 460), mid()], 0);
+  if (still) bug.at = [W * 0.85, mid()];
 
   const strike = () => {
     if (striking || bug.gone > 0) return;
